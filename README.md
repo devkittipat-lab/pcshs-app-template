@@ -23,7 +23,14 @@
 
 **ครูที่ติดตั้งครั้งแรก อ่าน [INSTALL.md](INSTALL.md)** (คู่มือทีละขั้น ตั้งแต่ขอไฟล์จากระบบกลางจนเข้าสู่ระบบได้)
 
-ต้องมี Node.js 22 ขึ้นไปและ Docker (สำหรับ Postgres)
+ต้องมี Node.js 22 ขึ้นไป Git และ Docker (สำหรับ Postgres)
+
+```bash
+git clone https://github.com/devkittipat-lab/pcshs-app-template.git
+cd pcshs-app-template
+```
+
+repo นี้เปิดให้อ่านอย่างเดียว กลุ่มงานที่จะเก็บงานของตัวเองบน GitHub ให้สร้าง repo ของกลุ่มงานแล้วเปลี่ยนปลายทางด้วย `git remote set-url origin <ที่อยู่ repo ของกลุ่มงาน>`
 
 **ใช้ Claude Code**: เปิดโฟลเดอร์นี้แล้วพิมพ์ `/setup` (หรือ `/init`) พร้อมลากไฟล์คู่มือ `.md` ที่ได้จากระบบกลางมาวาง ผู้ช่วยจะทำขั้นตอนด้านล่างให้ ย้าย client id / secret เข้า `.env` และลบ secret ออกจากไฟล์คู่มือ ทำเองด้วยมือได้ตามนี้ (ขั้นใส่ค่าใช้ `node tools/setup/core-env.mjs "<path ของไฟล์คู่มือ>"` แทนการคัดลอกเองได้)
 
