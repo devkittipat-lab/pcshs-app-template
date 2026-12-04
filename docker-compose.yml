@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: pcshs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pcshs}
+      # ต้องตั้งใน .env (ไม่มีค่าสำรอง) กันระบบจริงเผลอใช้รหัสผ่านอ่อนโดยไม่รู้ตัว และต้องตรงกับรหัสผ่านใน DATABASE_URL
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ตั้ง POSTGRES_PASSWORD ใน .env (ดู .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-pcshs}
+    ports:
+      # ผูกกับ localhost เท่านั้น (ไม่เปิดให้เครื่องอื่นในเครือข่ายต่อเข้าฐานข้อมูลที่ใช้รหัสผ่านเริ่มต้นได้)
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pcshs}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_data:

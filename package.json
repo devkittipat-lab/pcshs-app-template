@@ -1,0 +1,23 @@
+{
+  "name": "pcshs",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @pcshs/web --filter @pcshs/api dev",
+    "dev:web": "pnpm --filter @pcshs/web dev",
+    "dev:api": "pnpm --filter @pcshs/api dev",
+    "check": "bash tools/e2e/check.sh",
+    "check:dup": "node tools/check/core-duplicates.mjs",
+    "build": "pnpm --filter @pcshs/web --filter @pcshs/api build",
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @pcshs/db generate",
+    "db:migrate": "pnpm --filter @pcshs/db migrate",
+    "db:push": "pnpm --filter @pcshs/db push",
+    "db:studio": "pnpm --filter @pcshs/db studio"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

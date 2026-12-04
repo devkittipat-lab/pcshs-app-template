@@ -1,0 +1,56 @@
+import type { ErrorCode } from "@pcshs/shared";
+import { env } from "../config/env";
+
+/** HTTP status และชื่อปัญหาภาษาไทยของแต่ละรหัส (Record บังคับให้ครบทุกรหัส) */
+export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: string }> = {
+  validation_error: { status: 400, title: "ข้อมูลที่ส่งมาไม่ถูกต้อง" },
+  invalid_json: { status: 400, title: "รูปแบบ JSON ไม่ถูกต้อง" },
+  invalid_id: { status: 400, title: "รหัสไม่ถูกต้อง" },
+  missing_token: { status: 401, title: "ไม่พบโทเคนยืนยันตัวตน" },
+  invalid_token: { status: 401, title: "โทเคนไม่ถูกต้องหรือหมดอายุ" },
+  missing_refresh_token: { status: 401, title: "ไม่พบโทเคนสำหรับต่ออายุ" },
+  invalid_refresh_token: { status: 401, title: "โทเคนสำหรับต่ออายุไม่ถูกต้องหรือหมดอายุ" },
+  refresh_token_reused: { status: 401, title: "ตรวจพบการใช้โทเคนซ้ำ กรุณาเข้าสู่ระบบใหม่" },
+  sso_unavailable: { status: 503, title: "เชื่อมต่อระบบกลางไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" },
+  forbidden: { status: 403, title: "ไม่มีสิทธิ์เข้าถึง" },
+  // ระบบงานที่ข้อมูลแยกตามโรงเรียน แต่บัญชีนี้ไม่ได้สังกัดโรงเรียนใดในระบบกลาง
+  school_required: { status: 403, title: "บัญชีนี้ยังไม่ได้สังกัดโรงเรียนในระบบกลาง จึงใช้ระบบงานนี้ไม่ได้" },
+  school_not_found: { status: 404, title: "ไม่พบโรงเรียนนี้ในระบบ (ต้องมีบัญชีของโรงเรียนนั้นเคยเข้าสู่ระบบก่อน)" },
+  user_not_found: { status: 404, title: "ไม่พบผู้ใช้" },
+  example_not_found: { status: 404, title: "ไม่พบรายการ" },
+  menu_grant_not_found: { status: 404, title: "ไม่พบสิทธิ์เมนูรายการนี้" },
+  manager_not_found: { status: 404, title: "ไม่พบผู้จัดการรายนี้" },
+  manager_exists: { status: 409, title: "บัญชีหรืออีเมลนี้เป็นผู้จัดการในระดับนี้อยู่แล้ว" },
+  manager_setup_done: { status: 409, title: "มีผู้จัดการระบบแล้ว ไม่สามารถตั้งเป็นคนแรกได้อีก" },
+  manager_owner_locked: { status: 409, title: "ถอนเจ้าของระบบไม่ได้" },
+  route_not_found: { status: 404, title: "ไม่พบเส้นทางที่ร้องขอ" },
+  too_many_attempts: { status: 429, title: "ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่" },
+  internal_error: { status: 500, title: "เกิดข้อผิดพลาดภายในระบบ" },
+};
+
+const ERROR_TYPE_BASE_URL = (env.API_PUBLIC_URL ?? `http://localhost:${env.API_PORT}`).replace(
+  /\/$/,
+  "",
+);
+
+/** สร้าง `type` (absolute URI) จาก code ที่เดียว เพื่อให้ `type` กับ `code` ตรงกันเสมอ */
+export function errorTypeUri(code: ErrorCode): string {
+  return `${ERROR_TYPE_BASE_URL}/errors/${code}`;
+}
+
+/**
+ * โยนด้วยรหัส เช่น `throw new HttpError("example_not_found")`
+ * ใส่ `detail` (ภาษาไทย) เฉพาะเมื่อมีบริบทที่ช่วยผู้ใช้
+ * ห้ามใส่ข้อมูลที่เปิดเผยความลับ (เช่น รายละเอียดข้อผิดพลาดจากระบบกลางที่อาจมีค่าลับติดมา)
+ */
+export class HttpError extends Error {
+  readonly status: number;
+
+  constructor(
+    public code: ErrorCode,
+    public detail?: string,
+  ) {
+    super(detail ?? ERROR_DEFINITIONS[code].title);
+    this.status = ERROR_DEFINITIONS[code].status;
+  }
+}

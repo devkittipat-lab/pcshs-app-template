@@ -1,0 +1,26 @@
+node_modules
+.next
+.next-prod
+dist
+.turbo
+*.log
+
+# ความลับและค่าเฉพาะเครื่อง (ห้าม commit)
+.env
+.env.*
+!.env.example
+
+# ไฟล์ที่เครื่องมือสร้างขึ้นเอง
+*.tsbuildinfo
+next-env.d.ts
+
+# ค่าเฉพาะเครื่องของ Claude Code
+.claude/settings.local.json
+
+
+# ผลลัพธ์ของชุดทดสอบ e2e (log และภาพหน้าจอ)
+tools/e2e/.out
+.next-test
+
+# ไฟล์ของระบบปฏิบัติการ
+.DS_Store

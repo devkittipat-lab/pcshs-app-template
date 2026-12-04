@@ -1,0 +1,577 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ธีมของแอป (ค่าคงที่ ไม่มีตัวสลับธีมและไม่มีโหมดมืด):
+ *   สีหลักน้ำเงิน --theme-brand · ฟอนต์ IBM Plex Sans Thai · ขนาดตัวอักษร 100% · มุมโค้ง 10px (--radius)
+ * `dark:` ของ shadcn ผูกกับคลาส .dark ซึ่งแอปนี้ไม่เคยใส่ จึงไม่ทำงาน (ห้ามลบบรรทัด @custom-variant ด้านบน
+ * ไม่งั้น Tailwind จะกลับไปใช้ prefers-color-scheme แล้วเครื่องที่ตั้งโหมดมืดจะได้สีเพี้ยน)
+ */
+html {
+    font-size: 100%;
+    color-scheme: light;
+}
+
+/* ธีมหน้า login (แบรนด์ PCSHS) ใช้เป็น utility เช่น bg-brand, text-gold-soft, font-display */
+/*
+ * ธีมสีมาจากตัวแปร 2 ตัวคือ --theme-brand (สีหลัก) และ --theme-accent (สีเน้น) ที่ตั้งใน :root
+ * ตัวแปรอื่นทั้งหมดคำนวณจากสองตัวนี้ กลุ่มงานที่ต้องการเฉดอื่นแก้สองค่านั้นที่เดียว
+ */
+@theme {
+    --color-brand: var(--brand-eff);
+    --color-on-brand: var(--on-brand);
+    --color-surface: var(--mode-base);
+    --color-brand-light: color-mix(in oklab, var(--brand-eff) 85%, white);
+    --color-brand-hover: color-mix(in oklab, var(--brand-eff) 80%, black);
+    --color-brand-deep: var(--brand-deep);
+    /* แผงแบรนด์ด้านซ้ายและฉากหลังตอนโหลดใช้สีของโหมดสว่างเสมอ (เป็นพื้นเข้ม ไม่สลับตามโหมด) */
+    --color-brand-night: color-mix(in oklab, var(--theme-brand) 38%, black);
+    --color-panel-top: color-mix(in oklab, var(--theme-brand) 92%, white);
+    --color-panel-mid: var(--theme-brand);
+    --color-panel-bottom: color-mix(in oklab, var(--theme-brand) 42%, black);
+    --color-gold: var(--theme-accent);
+    --color-gold-soft: color-mix(in oklab, var(--theme-accent) 35%, white);
+    --color-cream: var(--mode-cream);
+    --color-cream-deep: var(--mode-cream-deep);
+    --color-line: var(--mode-line);
+    --color-ink: var(--mode-ink);
+    --color-subtle: var(--mode-subtle);
+    --color-danger: #c62828;
+    --color-ok: #2e7d4f;
+    --font-display: var(--font-display-face), var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, sans-serif;
+    --animate-shake: shake 0.45s ease;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* จุดไข่ปลาท้ายข้อความโหลด: ค่อยๆ เผยทีละจุด */
+@keyframes loading-dots {
+    from {
+        width: 0;
+    }
+    to {
+        width: 1.2em;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes slide-in-right {
+    from {
+        opacity: 0;
+        transform: translateX(32px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes slide-in-left {
+    from {
+        opacity: 0;
+        transform: translateX(-32px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-success: var(--success);
+    --color-success-bright: var(--success-bright);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* สีหลัก (น้ำเงิน) สีเน้น และสีตัวอักษรบนพื้นสีหลัก */
+    --theme-brand: #1b5cd6;
+    --theme-accent: #b8bcc6;
+    --theme-on-brand: #fff;
+
+    --brand-eff: var(--theme-brand);
+    --on-brand: var(--theme-on-brand);
+    --brand-deep: color-mix(in oklab, var(--theme-brand) 58%, black);
+    --mode-base: #fff;
+    --mode-cream: color-mix(in oklab, var(--brand-eff) 4%, #fff);
+    --mode-cream-deep: color-mix(in oklab, var(--brand-eff) 11%, #fff);
+    --mode-line: color-mix(in oklab, var(--brand-eff) 16%, #fff);
+    --mode-ink: color-mix(in oklab, var(--theme-brand) 16%, #0b0d12);
+    --mode-subtle: color-mix(in oklab, var(--theme-brand) 24%, #6d7482);
+    /* ฟอนต์เดียวทั้งแอป: IBM Plex Sans Thai (ตัวแปรมาจาก next/font ใน lib/fonts.ts) */
+    --font-sans: var(--font-ibm-plex-sans-thai), ui-sans-serif, system-ui, sans-serif;
+    --font-display-face: var(--font-ibm-plex-sans-thai);
+
+    /* สีกลางทั้งหมดอมน้ำเงินเล็กน้อยให้เข้ากับสีหลัก (ไม่ใช้เทากลางล้วน) */
+    --background: oklch(1 0 0);
+    --foreground: var(--mode-ink);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--mode-ink);
+    --popover: oklch(1 0 0);
+    --popover-foreground: var(--mode-ink);
+    --primary: var(--brand-eff);
+    --primary-foreground: var(--on-brand);
+    /* secondary ใช้สีอ่อนของธีม แทนเทากลางล้วนของ shadcn ที่ไม่เข้ากับพื้นหลังของระบบ */
+    --secondary: var(--mode-cream-deep);
+    --secondary-foreground: var(--mode-ink);
+    --muted: oklch(0.968 0.008 257);
+    --muted-foreground: oklch(0.51 0.035 257);
+    --accent: oklch(0.955 0.022 257);
+    --accent-foreground: var(--mode-ink);
+    --destructive: oklch(0.577 0.245 27.325);
+    /* สีสถานะ (ใช้คู่กับไอคอนหรือข้อความเสมอ): สำเร็จ / เตือน / ข้อมูล ใช้กับ Badge และ Alert (variant success, warning, info) */
+    --success: #15803d;
+    /* เขียวสดสำหรับจุดสถานะ ไอคอน และพื้นของป้าย (ตัวหนังสือใช้ --success ที่เข้มกว่าเพื่อให้อ่านชัด) */
+    --success-bright: #22c55e;
+    --warning: #b45309;
+    --info: #0369a1;
+    --border: oklch(0.915 0.014 257);
+    --input: oklch(0.9 0.016 257);
+    --ring: color-mix(in oklab, var(--brand-eff) 70%, white);
+    /* สีกราฟ: ชุดที่แยกจากกันชัดบนพื้นขาว เริ่มจากสีหลัก (ใช้ผ่าน var(--chart-1..5) ดูหน้า /dashboard/components) */
+    --chart-1: #1d5fe0;
+    --chart-2: #0fa97c;
+    --chart-3: #f08c1a;
+    --chart-4: #e5484d;
+    --chart-5: #8b5cf6;
+    --radius: 0.625rem;
+    /* แถบเมนูด้านข้าง (shadcn Sidebar) ใช้สีของธีม แทนค่าเทาตายตัวของ shadcn */
+    /* Sidebar: น้ำเงินเข้มของตรา จภ ตัวอักษรขาว เมนูที่เปิดอยู่เป็นแผ่นขาวตัวอักษรสีหลัก (ดู nav-main.tsx) */
+    --sidebar: color-mix(in oklab, var(--theme-brand) 78%, #050b1f);
+    --sidebar-foreground: color-mix(in oklab, #fff 86%, var(--theme-brand));
+    --sidebar-primary: #fff;
+    --sidebar-primary-foreground: var(--theme-brand);
+    --sidebar-accent: color-mix(in oklab, #fff 13%, transparent);
+    --sidebar-accent-foreground: #fff;
+    --sidebar-border: color-mix(in oklab, #fff 16%, transparent);
+    --sidebar-ring: color-mix(in oklab, #fff 60%, transparent);
+    /* พื้นหลังของ sidebar: แบบเดียวกับแผงแบรนด์หน้า login สว่างด้านบน ไล่ลงไปน้ำเงินเข้มเกือบดำด้านล่าง (จุดระยิบระยับวาดทับด้วย <Sparkle />) */
+    --sidebar-graphic:
+        radial-gradient(520px 380px at 0% 0%, rgba(255, 255, 255, 0.16), transparent 62%),
+        linear-gradient(to bottom, var(--color-panel-top) 0%, var(--color-panel-mid) 34%, var(--color-panel-bottom) 78%, var(--color-brand-night) 100%);
+}
+
+/* sidebar บนจอมือถือ (แผงเลื่อนของ shadcn Sidebar) ใช้พื้นหลังเดียวกับจอใหญ่ */
+[data-sidebar="sidebar"][data-mobile="true"] {
+    background-image: var(--sidebar-graphic);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+
+  /* แถบเลื่อน (scroll bar) แบบ minimal ทั้งแอป: บางๆ พื้นโปร่งใส ปุ่มเลื่อนเป็นสีจางตามธีม (สีเดียวกับข้อความรอง) เข้มขึ้นเมื่อชี้ ไม่มีลูกศร
+     อยู่ใน layer base จึงไม่ทับคลาสที่ซ่อนแถบเลื่อนเองในบางจุด เช่น [scrollbar-width:none] */
+  /* Chrome/Edge/Safari ใช้ ::-webkit-scrollbar (ตั้ง scrollbar-width/scrollbar-color พร้อมกันไม่ได้ เพราะ Chrome จะข้ามกฎ ::-webkit-scrollbar ทั้งหมดและกลับไปใช้แถบเลื่อนของระบบที่มีปุ่มลูกศร)
+     Firefox ไม่รองรับ ::-webkit-scrollbar จึงใช้คุณสมบัติมาตรฐานเฉพาะ Firefox */
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--color-subtle) 45%, transparent) transparent;
+    }
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  /* ไม่มีปุ่มลูกศรหัว-ท้ายแถบเลื่อน */
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-subtle) 45%, transparent);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--color-subtle) 75%, transparent);
+  }
+}
+
+/* ── ปฏิทิน Flatpickr (components/ui/date-picker.tsx) ให้เข้ากับธีม: สีหลักน้ำเงิน มุมโค้ง ฟอนต์ของระบบ ── */
+.flatpickr-calendar {
+    width: 19.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: var(--popover);
+    box-shadow: 0 16px 40px -16px color-mix(in oklab, var(--primary) 40%, transparent), 0 2px 6px rgb(0 0 0 / 0.06);
+    font-family: inherit;
+    font-size: 0.875rem;
+}
+.flatpickr-calendar::before,
+.flatpickr-calendar::after {
+    display: none;
+}
+.flatpickr-calendar .flatpickr-innerContainer,
+.flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-days,
+.flatpickr-calendar .dayContainer {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+.flatpickr-months {
+    align-items: center;
+    padding-bottom: 0.375rem;
+}
+.flatpickr-months .flatpickr-month {
+    height: 2.25rem;
+    color: var(--foreground);
+    fill: var(--foreground);
+}
+.flatpickr-current-month {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+.flatpickr-current-month .cur-month {
+    margin: 0;
+    font-weight: 600;
+}
+.flatpickr-current-month select.flatpickr-year-be {
+    height: 1.875rem;
+    padding: 0 0.375rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+.flatpickr-current-month select.flatpickr-year-be:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    position: static;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 0.625rem;
+    color: var(--muted-foreground);
+    font-size: 1.375rem;
+    line-height: 1;
+}
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover {
+    background: var(--accent);
+    color: var(--primary);
+}
+.flatpickr-weekdays {
+    height: 2rem;
+}
+span.flatpickr-weekday {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+.flatpickr-day {
+    flex-basis: 14.2857%;
+    max-width: none;
+    height: 2.5rem;
+    border-radius: 0.625rem;
+    color: var(--foreground);
+    line-height: 2.5rem;
+}
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+    border-color: transparent;
+    background: var(--accent);
+}
+.flatpickr-day.today {
+    border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+    color: var(--primary);
+    font-weight: 600;
+}
+.flatpickr-day.today:hover {
+    border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+    background: var(--accent);
+    color: var(--primary);
+}
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.selected:focus,
+.flatpickr-day.selected.today {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+}
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay {
+    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+}
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.flatpickr-disabled:hover {
+    background: transparent;
+    color: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+    text-decoration: line-through;
+}
+/* ปฏิทินแบบ static (ช่องอยู่ในหน้าต่าง Dialog): กางใต้ช่อง ทับเนื้อหาถัดไป ไม่ดันความสูงของฟอร์ม */
+.flatpickr-wrapper {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 60;
+    display: block;
+}
+.flatpickr-calendar.static {
+    top: 0.25rem;
+}
+
+/* จอแคบ: ปฏิทินกว้างเกือบเต็มจอ ช่องวันสูงพอให้นิ้วกด */
+@media (max-width: 480px) {
+    .flatpickr-calendar {
+        width: min(22rem, calc(100vw - 4rem));
+    }
+    .flatpickr-day {
+        height: 2.75rem;
+        line-height: 2.75rem;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   SweetAlert2 (เรียกผ่าน lib/alert.ts เท่านั้น): ปรับให้เข้าธีมของเว็บ
+   ปุ่มใช้คลาสของ Button (buttonsStyling: false) ที่เหลือตั้งผ่านตัวแปร --swal2-*
+   --------------------------------------------------------------------------- */
+.swal2-container {
+    --swal2-width: 26rem;
+    --swal2-padding: 0.5rem 0 1.5rem;
+    --swal2-border-radius: 0.875rem;
+    --swal2-background: var(--popover);
+    --swal2-color: var(--foreground);
+    --swal2-backdrop: color-mix(in oklab, var(--foreground) 45%, transparent);
+    --swal2-title-padding: 0.75rem 1.5rem 0;
+    --swal2-html-container-padding: 0.5rem 1.5rem 0;
+    --swal2-actions-margin: 1.5rem auto 0;
+    --swal2-timer-progress-bar-background: color-mix(in oklab, var(--primary) 45%, transparent);
+    --swal2-toast-border: 1px solid var(--border);
+}
+.swal2-container .swal2-popup {
+    font-family: inherit;
+}
+.swal2-container .swal2-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.swal2-container .swal2-html-container {
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+.swal2-container .swal2-actions {
+    gap: 0.5rem;
+}
+.swal2-container .swal2-icon {
+    --swal2-icon-zoom: 0.8;
+    margin-top: 1.5rem;
+}
+.swal2-container .swal2-loader {
+    border-color: var(--primary) transparent var(--primary) transparent;
+}
+/* toast มุมขวาบน */
+.swal2-container .swal2-popup.swal2-toast {
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+}
+.swal2-container .swal2-popup.swal2-toast .swal2-title {
+    margin: 0.25rem 0.75rem;
+    padding: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+.swal2-container .swal2-popup.swal2-toast .swal2-html-container {
+    margin: 0 0.75rem 0.25rem;
+    padding: 0;
+    font-size: 0.8rem;
+}
+.swal2-container .swal2-popup.swal2-toast .swal2-icon {
+    --swal2-icon-zoom: 1;
+    margin-top: 0;
+}
+
+/*
+ * ตารางบนโทรศัพท์: <Table> (components/ui/table.tsx) แสดงแต่ละแถวเป็นการ์ดเมื่อจอแคบกว่า sm (640px)
+ * ป้ายกำกับของแต่ละช่องมาจาก TableCell label="…" ช่องที่ไม่มี label กินเต็มความกว้าง ช่อง actions อยู่ล่างสุดชิดขวา
+ * ปิดได้รายตารางด้วย <Table cards={false}>
+ */
+@media (width < 40rem) {
+    [data-slot="table-container"][data-cards] {
+        overflow: visible;
+    }
+    [data-cards] > table {
+        display: block;
+        min-width: 0;
+    }
+    [data-cards] > table > caption {
+        display: block;
+        margin-top: 0.75rem;
+    }
+    [data-cards] > table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    [data-cards] > table > tbody,
+    [data-cards] > table > tfoot {
+        display: grid;
+        gap: 0.625rem;
+    }
+    [data-cards] > table > tbody > tr,
+    [data-cards] > table > tfoot > tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.625rem 0.75rem;
+        padding: 0.875rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        background: var(--card);
+    }
+    [data-cards] > table > * > tr > td {
+        display: block;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    [data-cards] > table > * > tr > td:not([data-label]) {
+        grid-column: 1 / -1;
+    }
+    [data-cards] > table > * > tr > td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.125rem;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--muted-foreground);
+    }
+    [data-cards] > table > * > tr > td[data-actions] {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        margin-top: 0.125rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border);
+    }
+}
