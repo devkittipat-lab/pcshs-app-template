@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { CircleAlert, ExternalLink, LifeBuoy, LogIn, LogOut, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -60,7 +59,7 @@ export function SsoLoginCard({ error_message, logged_out, return_to }: SsoLoginC
           <AlertDescription>
             {/* mb-0!: ปุ่มอยู่ชิดข้อความ (ค่าเริ่มต้นของ AlertDescription เว้นใต้ย่อหน้า 16px) */}
             <p className="mb-0!">ถ้าใช้เครื่องร่วมกับคนอื่น ให้ออกจากระบบที่ {CENTRAL_NAME} ด้วย ไม่อย่างนั้นคนถัดไปจะเข้าระบบนี้ด้วยบัญชีของคุณได้</p>
-            {/* ระบบกลางยังไม่มีลิงก์ออกจากระบบโดยตรง (ไม่มี end_session_endpoint) ปุ่มนี้จึงเปิดหน้าเว็บของระบบกลางในแท็บใหม่ให้ผู้ใช้กดออกเอง แสดงเมื่อตั้ง NEXT_PUBLIC_CORE_PORTAL_URL */}
+            {/* ระบบย่อยยังสั่งออกจากระบบกลางให้ผู้ใช้ไม่ได้ ปุ่มนี้จึงเปิดหน้าเว็บของระบบกลางในแท็บใหม่ให้ผู้ใช้กดออกเอง แสดงเมื่อตั้ง NEXT_PUBLIC_CORE_PORTAL_URL */}
             {CORE_PORTAL_URL ? (
               <a
                 href={CORE_PORTAL_URL}
@@ -92,32 +91,9 @@ export function SsoLoginCard({ error_message, logged_out, return_to }: SsoLoginC
         {is_leaving ? "กำลังไปที่ระบบกลาง…" : `เข้าสู่ระบบผ่าน ${CENTRAL_NAME}`}
       </a>
 
-      {/* ThaiD ไม่ใช่ช่องทางแยก: พาไปหน้าเข้าสู่ระบบของระบบกลางเหมือนปุ่มบน (คำขอ SSO เดียวกัน) ผู้ใช้เลือก ThaiD ที่หน้าของระบบกลาง แอปนี้ไม่ต่อกับ ThaiD เอง */}
-      <div className="-my-1.5 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-        <span className="h-px flex-1 bg-border" />
-        หรือ
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <a
-        href={ssoLoginUrl(return_to)}
-        onClick={() => set_is_leaving(true)}
-        aria-disabled={is_leaving}
-        className={cn(
-          buttonVariants({ variant: "outline", size: "lg", animate: true }),
-          // สูงเท่าปุ่มหลัก โลโก้ชิดซ้าย ข้อความอยู่กลางปุ่ม (ช่องว่างขวากว้างเท่าโลโก้เพื่อให้ข้อความอยู่กลางจริง)
-          "h-14 w-full justify-between gap-3 rounded-xl bg-card pr-4 pl-3 text-[1.0625rem] font-semibold shadow-sm hover:bg-muted/60",
-          is_leaving && "pointer-events-none opacity-60",
-        )}
-      >
-        <Image src="/logo/thaid.png" alt="" width={36} height={36} className="size-9 rounded-lg" />
-        เข้าสู่ระบบด้วย ThaiD
-        <span className="size-9" aria-hidden="true" />
-      </a>
-
       <p className="flex items-start gap-2 text-xs text-muted-foreground max-[900px]:justify-center max-[900px]:text-center">
         <LifeBuoy className="mt-0.5 size-3.5 shrink-0 max-[900px]:hidden" aria-hidden="true" />
-        สิทธิ์การใช้งานกำหนดโดยผู้ดูแลระบบกลาง ถ้าเข้าไม่ได้หรือเมนูไม่ครบ ติดต่อผู้ดูแลระบบของโรงเรียน
+        สิทธิ์ในระบบนี้กำหนดโดยผู้ดูแลของระบบนี้ ถ้าเข้าไม่ได้หรือเมนูไม่ครบ ติดต่อผู้ดูแลระบบของโรงเรียน
       </p>
     </div>
   );

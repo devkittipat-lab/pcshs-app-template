@@ -2,7 +2,7 @@ import { DEFAULT_RETURN_TO } from "@pcshs/shared";
 import { API_URL } from "./api-client";
 
 /**
- * ลิงก์เข้าสู่ระบบผ่านระบบกลาง: API สร้างคำขอ SSO แล้วส่งต่อไปหน้าเข้าสู่ระบบของ PCSHS-Core
+ * ลิงก์เข้าสู่ระบบผ่านระบบกลาง: API สร้างคำขอ SSO แล้วส่งต่อไปหน้าเข้าสู่ระบบของ PCSHS Data Center
  * เข้าสำเร็จ API พากลับมาที่ return_to (path ในเว็บนี้) ไม่สำเร็จพากลับมาที่ /login?error=<รหัส>
  */
 export function ssoLoginUrl(return_to: string = DEFAULT_RETURN_TO): string {

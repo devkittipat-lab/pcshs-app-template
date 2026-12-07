@@ -274,7 +274,7 @@ export function AccountPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">บทบาทจาก {CENTRAL_NAME}</CardTitle>
-              <CardDescription>กำหนดโดยผู้ดูแลที่ระบบกลาง ใช้ได้ทุกระบบของเครือ</CardDescription>
+              <CardDescription>มาจากทะเบียนนักเรียนและบุคลากรของระบบกลาง ใช้ได้ทุกระบบของกลุ่มโรงเรียน</CardDescription>
             </CardHeader>
             <CardContent>
               {roles.length === 0 ? (

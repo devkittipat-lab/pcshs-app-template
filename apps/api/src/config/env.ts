@@ -39,13 +39,30 @@ const schema = z
     // ช่วงผ่อนผัน (วินาที) หลังหมุน refresh token: ใบเดิมที่ถูกใช้ซ้ำภายในช่วงนี้ (สองแท็บ refresh พร้อมกัน) ไม่ถือเป็นการขโมย
     REFRESH_GRACE_SECONDS: z.coerce.number().int().min(0).default(10),
 
-    // ── ระบบกลาง PCSHS-Core (OpenID Connect) ── client_id / secret ได้จากผู้ดูแลระบบหลักตอนลงทะเบียนระบบย่อย
-    // issuer: ระบบกลางจริงคือ https://core-api.pcshs.ac.th/auth/oidc (เทมเพลตนี้ไม่มีระบบกลางจำลองให้แล้ว)
+    // ── ระบบกลาง PCSHS Data Center (บริการเข้าสู่ระบบ OpenID Connect + API ข้อมูล) ──
+    // ค่าทั้งหมดมาจากไฟล์คู่มือ .md ที่ผู้พัฒนาระบบนี้ดาวน์โหลดจากเมนู "SSO และ API Access" ของ Data Center
+    // (ย้ายเข้า .env ด้วย node tools/setup/core-env.mjs) ชื่อตัวแปรยังขึ้นต้นด้วย CORE_ เพื่อให้เครื่องที่ติดตั้งไว้แล้วใช้ต่อได้
+    // issuer = ที่อยู่ของบริการเข้าสู่ระบบ (discovery อยู่ที่ <issuer>/.well-known/openid-configuration) ห้ามเขียนโดเมนจริงไว้ในโค้ด
     CORE_OIDC_ISSUER: https_or_loopback_url,
+    // client_id / secret ชุดเดียวใช้ทั้งเข้าสู่ระบบและเรียก API ข้อมูล (secret สร้างเองที่เมนู SSO และ API Access แสดงครั้งเดียว)
     CORE_OIDC_CLIENT_ID: z.string().trim().min(1),
     CORE_OIDC_CLIENT_SECRET: z.string().trim().min(1),
-    // callback ที่ลงทะเบียนไว้กับส่วนกลาง ต้องตรงทุกตัวอักษรและชี้มาที่ API นี้ เช่น https://app.example.ac.th:5200/auth/callback
+    // callback ที่ตั้งไว้ในเมนู SSO และ API Access ต้องตรงทุกตัวอักษรและชี้มาที่ API นี้ เช่น https://app.example.ac.th:5200/auth/callback
     CORE_OIDC_REDIRECT_URI: https_or_loopback_url,
+    // ที่อยู่ API ข้อมูล (DATA_API_URL ในไฟล์คู่มือ ลงท้ายด้วย /ext/v1) ไม่บังคับ: ไม่ตั้ง = แอปยังเริ่มและเข้าสู่ระบบได้
+    // แต่ทุกการดึงข้อมูลผ่าน lib/core-data.ts ตอบ 503 core_api_not_configured
+    CORE_API_URL: z.preprocess(blankAsUndefined, https_or_loopback_url.optional()),
+
+    // อีเมลที่กด "ตั้งฉันเป็นผู้จัดการระบบ" ได้ตอนที่แอปยังไม่มีผู้จัดการระบบ (คั่นด้วยจุลภาค) ไม่ตั้ง = ไม่มีใครกดได้ทางนี้
+    // ใส่อีเมลโรงเรียนของผู้ติดตั้งเอง ตั้งคนแรกได้แล้วลบออกได้ (ดู packages/shared/src/system-managers.ts)
+    FIRST_MANAGER_EMAILS: z.preprocess(
+      blankAsUndefined,
+      z
+        .string()
+        .transform((value) => value.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean))
+        .pipe(z.array(z.email()))
+        .default([]),
+    ),
   })
   .superRefine((value, context) => {
     // กุญแจเดียวกัน = token สองชนิดตรวจผ่านกันได้ (refresh token ใช้เป็น access token ได้)
@@ -63,9 +80,10 @@ const schema = z
         context.addIssue({ code: "custom", path: [name], message: "ห้ามใช้ค่าตัวอย่าง (change-me...) ในโปรดักชัน" });
       }
     }
-    // โปรดักชันต้องต่อระบบกลางจริงผ่าน https เท่านั้น (ห้ามเป็น http บนเครื่องตัวเอง)
-    for (const name of ["CORE_OIDC_ISSUER", "CORE_OIDC_REDIRECT_URI"] as const) {
-      if (!value[name].startsWith("https://")) {
+    // โปรดักชันต้องต่อ PCSHS Data Center ผ่าน https เท่านั้น (ห้ามเป็น http บนเครื่องตัวเอง)
+    for (const name of ["CORE_OIDC_ISSUER", "CORE_OIDC_REDIRECT_URI", "CORE_API_URL"] as const) {
+      const url = value[name];
+      if (url !== undefined && !url.startsWith("https://")) {
         context.addIssue({ code: "custom", path: [name], message: "โปรดักชันต้องเป็น https" });
       }
     }
@@ -102,6 +120,11 @@ export function warnAboutEnvironment() {
     console.warn("[config] NODE_ENV=production แต่ CORS_ORIGIN ไม่ใช่ https — คุกกี้ควรส่งผ่าน https เท่านั้น");
   }
   if (env.CORE_OIDC_ISSUER.startsWith("http://")) {
-    console.warn(`[config] CORE_OIDC_ISSUER เป็น http บนเครื่องนี้ (${env.CORE_OIDC_ISSUER}) ไม่ใช่ PCSHS-Core จริง ใช้ได้เฉพาะตอนพัฒนา`);
+    console.warn(`[config] CORE_OIDC_ISSUER เป็น http บนเครื่องนี้ (${env.CORE_OIDC_ISSUER}) ไม่ใช่ PCSHS Data Center ตัวจริง ใช้ได้เฉพาะตอนพัฒนา`);
+  }
+  if (!env.CORE_API_URL) {
+    console.warn("[config] ยังไม่ได้ตั้ง CORE_API_URL: เข้าสู่ระบบได้ตามปกติ แต่ดึงข้อมูลจาก PCSHS Data Center ไม่ได้ (ค่า DATA_API_URL ในไฟล์คู่มือ)");
+  } else if (!new URL(env.CORE_API_URL).pathname.replace(/\/+$/, "").endsWith("/ext/v1")) {
+    console.warn("[config] CORE_API_URL ปกติลงท้ายด้วย /ext/v1 (ค่า DATA_API_URL ในไฟล์คู่มือ) ตรวจว่าคัดลอกมาครบ");
   }
 }

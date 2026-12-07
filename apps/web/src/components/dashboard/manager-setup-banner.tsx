@@ -56,7 +56,7 @@ export function ManagerSetupBanner() {
       return void (await alert.message({ icon: "info", title: "มีคนตั้งผู้จัดการระบบไปแล้ว", text: "ถ้าต้องการสิทธิ์นี้ ให้แจ้งเจ้าของระบบเพิ่มคุณเป็นผู้จัดการ" }));
     }
     if (result.problem?.code === "forbidden") {
-      return void alert.error("ตั้งไม่ได้", "บัญชีนี้ไม่ใช่ผู้ดูแลโรงเรียน จึงตั้งตัวเองเป็นผู้จัดการระบบไม่ได้");
+      return void alert.error("ตั้งไม่ได้", "บัญชีนี้ไม่อยู่ในรายชื่อที่ตั้งผู้จัดการระบบคนแรกได้ ให้ผู้ติดตั้งระบบเพิ่มอีเมลของคุณใน FIRST_MANAGER_EMAILS");
     }
     alert.error("ตั้งเป็นผู้จัดการระบบไม่สำเร็จ", result.problem?.detail ?? result.problem?.title ?? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่");
   }

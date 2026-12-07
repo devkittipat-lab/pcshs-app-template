@@ -4,14 +4,17 @@ import { z } from "zod";
  * ผู้จัดการระบบ = คนที่เห็นและใช้เมนูของผู้ดูแลแอปนี้ (Components, สถานะเซิร์ฟเวอร์, ตรวจจับการโจมตี, ตั้งค่า Callback (SSO), ผู้จัดการระบบ)
  * รายชื่อเก็บในแอปนี้เอง (ตาราง auth.system_managers) ไม่ได้มาจากระบบกลาง ให้สิทธิ์ `system_admin` (ดู permissions.ts)
  *
- * การตั้งครั้งแรก: ขณะที่ยังไม่มีผู้จัดการระบบเลย บัญชีที่ระบบกลางให้บทบาท FIRST_MANAGER_ROLE กด "ตั้งฉันเป็นผู้จัดการระบบ" ได้
+ * การตั้งครั้งแรก: ขณะที่ยังไม่มีผู้จัดการระบบเลย บัญชีที่เข้าข้อใดข้อหนึ่งกด "ตั้งฉันเป็นผู้จัดการระบบ" ได้
+ *   1. อีเมลของบัญชีอยู่ใน FIRST_MANAGER_EMAILS ของ .env (ผู้ติดตั้งใส่อีเมลโรงเรียนของตัวเอง ไม่ตั้ง = ไม่มีใครผ่านทางนี้)
+ *   2. ระบบกลางส่งบทบาท FIRST_MANAGER_ROLE มา (ทางเดิมของ PCSHS-Core เดิม PCSHS Data Center ไม่ส่งบทบาทนี้ ทางนี้จึงไม่มีผลตอนนี้)
+ *   (เปลี่ยนจากบทบาทอย่างเดียวเป็นรายชื่ออีเมล 2026-12-07 ตอนย้ายไป PCSHS Data Center ให้เจ้าของโปรเจกต์ยืนยัน)
  * คนแรกที่กดสำเร็จเป็น "เจ้าของ" (is_owner) มีได้คนเดียว และเป็นคนเดียวที่เพิ่ม/ถอนผู้จัดการคนอื่นได้ เจ้าของถอนตัวเองไม่ได้
  * เพิ่มคนอื่นได้สองทาง: เลือกจากบัญชีที่เคยเข้าสู่ระบบแอปนี้ (user_id) หรือพิมพ์อีเมลไว้ล่วงหน้า (email)
  * แบบอีเมล: แถวอยู่สถานะ "รอเข้าสู่ระบบ" (pending) จนบัญชีที่ระบบกลางส่งอีเมลตรงกันเข้าสู่ระบบครั้งถัดไป แล้วผูกกับบัญชีนั้นถาวร
  *
  * Endpoint (router `/system-managers` ทุกเส้นต้อง requireAuth และถูกบันทึกใน request_logs ตามปกติ)
  *   GET    /system-managers/setup              ทุกคนที่เข้าสู่ระบบ → ManagerSetupStatus
- *   POST   /system-managers/claim              ต้องมีบทบาท FIRST_MANAGER_ROLE (ไม่มี = 403 forbidden) มีผู้จัดการอยู่แล้ว = 409 manager_setup_done → 201 SystemManager
+ *   POST   /system-managers/claim              ต้องเข้าเงื่อนไขการตั้งครั้งแรกด้านบน (ไม่เข้า = 403 forbidden) มีผู้จัดการอยู่แล้ว = 409 manager_setup_done → 201 SystemManager
  *   GET    /system-managers                    system_admin: read → SystemManagerList
  *   POST   /system-managers/candidates/search  system_admin: update, body manager_candidate_search_schema → ManagerCandidateList
  *                                              (ใช้ POST เพราะคำค้นเป็นชื่อ/อีเมล ห้ามอยู่ใน path หรือ query ที่ถูกบันทึกใน request_logs)
@@ -20,13 +23,17 @@ import { z } from "zod";
  *   DELETE /system-managers/:id                system_admin: update → 204 · ไม่พบ = 404 manager_not_found · ถอนเจ้าของ = 409 manager_owner_locked
  */
 
-/** บทบาทจากระบบกลางที่กดตั้งตัวเองเป็นผู้จัดการระบบคนแรกได้ (เจ้าของโปรเจกต์กำหนด 2026-12-04) */
+/**
+ * บทบาทจากระบบกลางที่กดตั้งตัวเองเป็นผู้จัดการระบบคนแรกได้ (เจ้าของโปรเจกต์กำหนด 2026-12-04 สมัย PCSHS-Core)
+ * PCSHS Data Center ส่งบทบาทได้แค่ student, personnel, teacher, staff และ super_admin (เฉพาะผู้พัฒนา Data Center) จึงไม่มีใครได้ school_admin
+ * คงค่าไว้เพื่อไม่เปลี่ยนสิทธิ์เงียบๆ ทางที่ใช้ได้ตอนนี้คือ FIRST_MANAGER_EMAILS ใน .env
+ */
 export const FIRST_MANAGER_ROLE = "school_admin";
 
 export type ManagerSetupStatus = {
   /** มีผู้จัดการระบบอย่างน้อยหนึ่งคนแล้ว */
   has_manager: boolean;
-  /** ผู้เรียกกดตั้งตัวเองเป็นคนแรกได้ (ยังไม่มีผู้จัดการ และมีบทบาท FIRST_MANAGER_ROLE) */
+  /** ผู้เรียกกดตั้งตัวเองเป็นคนแรกได้ (ยังไม่มีผู้จัดการ และอีเมลอยู่ใน FIRST_MANAGER_EMAILS หรือมีบทบาท FIRST_MANAGER_ROLE) */
   can_claim: boolean;
 };
 

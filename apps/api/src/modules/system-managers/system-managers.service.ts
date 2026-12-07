@@ -6,8 +6,20 @@ import {
   type SystemManager,
   type SystemManagerList,
 } from "@pcshs/shared";
+import { env } from "../../config/env";
 import { HttpError } from "../../lib/http-error";
 import { system_managers_repository as repo, type ManagerListRow } from "./system-managers.repository";
+
+/**
+ * บัญชีนี้ตั้งตัวเองเป็นผู้จัดการระบบคนแรกได้ไหม: มีบทบาท FIRST_MANAGER_ROLE จากระบบกลาง
+ * หรืออีเมลของบัญชี (ตามที่ระบบกลางส่งมาตอนเข้าสู่ระบบ) อยู่ใน FIRST_MANAGER_EMAILS ของ .env (ไม่ตั้ง = ไม่มีใครผ่านทางนี้)
+ */
+async function mayClaimFirst(user_id: string, roles: readonly string[]): Promise<boolean> {
+  if (roles.includes(FIRST_MANAGER_ROLE)) return true;
+  if (env.FIRST_MANAGER_EMAILS.length === 0) return false;
+  const email = (await repo.findUserEmail(user_id))?.email?.trim().toLowerCase();
+  return email !== undefined && env.FIRST_MANAGER_EMAILS.includes(email);
+}
 
 function toManager(row: ManagerListRow): SystemManager {
   return {
@@ -30,14 +42,14 @@ async function getManager(id: string): Promise<SystemManager> {
 }
 
 export const system_managers_service = {
-  async setupStatus(roles: readonly string[]): Promise<ManagerSetupStatus> {
+  async setupStatus(user_id: string, roles: readonly string[]): Promise<ManagerSetupStatus> {
     const has_manager = await repo.hasAny();
-    return { has_manager, can_claim: !has_manager && roles.includes(FIRST_MANAGER_ROLE) };
+    return { has_manager, can_claim: !has_manager && (await mayClaimFirst(user_id, roles)) };
   },
 
   /** ตั้งตัวเองเป็นผู้จัดการระบบคนแรก (เจ้าของ) */
   async claim(user_id: string, roles: readonly string[]): Promise<SystemManager> {
-    if (!roles.includes(FIRST_MANAGER_ROLE)) throw new HttpError("forbidden");
+    if (!(await mayClaimFirst(user_id, roles))) throw new HttpError("forbidden");
     const id = await repo.claimFirst(user_id);
     if (!id) throw new HttpError("manager_setup_done");
     return getManager(id);

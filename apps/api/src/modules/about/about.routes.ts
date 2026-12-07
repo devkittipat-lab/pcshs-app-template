@@ -6,7 +6,7 @@ import { about_service } from "./about.service";
 
 /**
  * หน้า "เกี่ยวกับ": รายละเอียดของระบบงานนี้ (แถวเดียวของทั้งแอป ไม่แยกตามโรงเรียน)
- * อ่าน: ทุกคนที่เข้าสู่ระบบ / แก้และคืนค่าเริ่มต้น: ผู้มีสิทธิ์ app_settings: update (ผู้ดูแลโรงเรียน ดู ROLE_ACCESS ใน @pcshs/shared)
+ * อ่าน: ทุกคนที่เข้าสู่ระบบ / แก้และคืนค่าเริ่มต้น: ผู้มีสิทธิ์ app_settings: update (Dev ให้จากหน้า "สิทธิ์การเข้าถึงเมนู" หรือ ROLE_ACCESS ใน @pcshs/shared)
  */
 export const about_router = Router();
 about_router.use(requireAuth);

@@ -9,12 +9,14 @@ import {
   CircleMinus,
   CircleX,
   Copy,
+  Database,
   FlaskConical,
   Globe,
   IdCard,
   KeyRound,
   Link2,
   Fingerprint,
+  Layers,
   ListChecks,
   LockKeyhole,
   LogIn,
@@ -28,7 +30,25 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { isSsoErrorCode, type ProblemDetails, type SsoErrorCode, type SsoCheckResult, type SsoCheckStatus, type SsoSettings } from "@pcshs/shared";
+import {
+  DATA_LEVEL_LABELS,
+  EXT_ALWAYS_FIELDS,
+  EXT_DATASET_LABELS,
+  EXT_FIELD_TIER_LABELS,
+  EXT_FIELD_TIERS,
+  datasetHasFields,
+  extFieldGroup,
+  highestTier,
+  isSsoErrorCode,
+  type ExtFieldTier,
+  type ProblemDetails,
+  type SsoCheckResult,
+  type SsoCheckStatus,
+  type SsoDataApiCheck,
+  type SsoErrorCode,
+  type SsoGrant,
+  type SsoSettings,
+} from "@pcshs/shared";
 import { useAccess } from "@/components/dashboard/access-provider";
 import { FADE_IN, Loading, Spinner } from "@/components/spinner";
 import { PageHeader } from "@/components/page-header";
@@ -36,23 +56,26 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApiResult } from "@/lib/api-client";
 import { CENTRAL_NAME } from "@/lib/app-info";
 import { formatDateTime } from "@/lib/format";
 import { currentPath, loginPagePath } from "@/lib/login-links";
-import { checkSsoConnection, fetchSsoSettings } from "@/lib/settings-client";
+import { checkDataApiConnection, checkSsoConnection, fetchSsoSettings } from "@/lib/settings-client";
 
 /**
  * หน้าตั้งค่า Callback (SSO): เห็นเฉพาะผู้จัดการระบบ (สิทธิ์ system_admin)
- * แสดงค่าที่ต้องลงทะเบียนในหน้าระบบย่อยของระบบกลาง ตรวจการเชื่อมต่อ และบอกวิธีแก้
+ * แสดงค่าที่ต้องตรงกับเมนู "SSO และ API Access" ของ PCSHS Data Center ตรวจการเชื่อมต่อ (เข้าสู่ระบบ และ API ข้อมูล) และบอกวิธีแก้
  * ค่ามาจาก .env ของเซิร์ฟเวอร์ แก้จากหน้านี้ไม่ได้ (ถ้าแก้ผิด จะไม่มีใครเข้าสู่ระบบได้ รวมถึงผู้ดูแลเอง)
  */
 
+/** เมนูของ Data Center ที่ผู้พัฒนาระบบนี้ตั้ง callback และสร้าง secret เอง */
+const ACCESS_MENU = "SSO และ API Access";
+
 function problemMessage(problem: ProblemDetails | null): string {
   if (!problem) return "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่";
-  if (problem.code === "too_many_attempts") return "ตรวจถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ (ทุกครั้งที่ตรวจจะส่งคำขอไปที่ระบบกลางจริง)";
+  if (problem.code === "too_many_attempts") return "ตรวจถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ (ทุกครั้งที่ตรวจจะส่งคำขอไปที่ระบบกลางจริง ตรวจได้ 10 ครั้งใน 15 นาที)";
   if (problem.code === "forbidden") return "บัญชีนี้ไม่มีสิทธิ์ดูหน้าตั้งค่า (เฉพาะผู้จัดการระบบ)";
   return problem.detail ?? problem.title;
 }
@@ -95,15 +118,15 @@ const SCOPE_INFO: Record<string, { icon: LucideIcon; data: string; fields: strin
   },
   roles: {
     icon: ShieldCheck,
-    data: "บทบาทของผู้ใช้ในระบบกลาง",
-    fields: "roles",
-    uses: ["ให้สิทธิ์เพิ่มตามบทบาท เช่น ผู้ดูแลโรงเรียนแก้หน้าเกี่ยวกับได้", "แสดงป้ายบทบาท และปรับเนื้อหาหน้าให้เหมาะกับบทบาท"],
+    data: "บทบาทจากทะเบียนของระบบกลาง (นักเรียน หรือบุคลากรพร้อมสายครูหรือเจ้าหน้าที่)",
+    fields: "roles: student · personnel · teacher · staff",
+    uses: ["ให้สิทธิ์เมนูตามบทบาทได้จากหน้า \"สิทธิ์การเข้าถึงเมนู\"", "แสดงป้ายบทบาท และปรับเนื้อหาหน้าให้เหมาะกับบทบาท คนที่ยังไม่อยู่ในทะเบียนได้รายการว่าง"],
   },
   permissions: {
     icon: LockKeyhole,
-    data: "สิทธิ์รายระบบงาน (ดู เพิ่ม แก้ไข ลบ)",
+    data: "สิทธิ์รายระบบงาน (เผื่อไว้ ตอนนี้ระบบกลางส่งค่าว่าง)",
     fields: "permissions",
-    uses: ["แสดงหรือซ่อนเมนูและปุ่มตามสิทธิ์ของแต่ละคน", "API ตรวจสิทธิ์ทุกคำขอก่อนอ่านหรือแก้ข้อมูล"],
+    uses: ["ตอนนี้สิทธิ์ในแอปนี้ตั้งที่หน้า \"สิทธิ์การเข้าถึงเมนู\" และ \"กำหนดผู้ดูแล\"", "API ตรวจสิทธิ์ทุกคำขอก่อนอ่านหรือแก้ข้อมูล"],
   },
 };
 
@@ -135,14 +158,17 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** หนึ่งแถวของค่าที่ตั้งไว้: ไอคอน ชื่อ ชื่อตัวแปรใน .env ที่ต้องแก้ และค่า */
-function SettingRow({ icon: Icon, label, env_name, children }: { icon: LucideIcon; label: string; env_name?: string; children: ReactNode }) {
+/**
+ * หนึ่งแถวของค่าที่ตั้งไว้: ไอคอน ชื่อ ชื่อตัวแปรใน .env ที่ต้องแก้ และค่า
+ * align_top: ค่าที่สูงหลายบรรทัด ให้ชื่อชิดบนตรงกับไอคอน (ไม่ลอยกลางแถว)
+ */
+function SettingRow({ icon: Icon, label, env_name, align_top = false, children }: { icon: LucideIcon; label: string; env_name?: string; align_top?: boolean; children: ReactNode }) {
   return (
     <div className="flex gap-3 py-3.5">
       <span className={ICON_TILE}>
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
-      <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-4">
+      <div className={cn("grid min-w-0 flex-1 gap-1.5 sm:grid-cols-[13rem_1fr] sm:gap-4", align_top ? "pt-2 sm:items-start" : "sm:items-center")}>
         <dt className="text-sm font-medium">
           {label}
           {env_name ? <span className="block font-mono text-[0.6875rem] font-normal text-muted-foreground">{env_name}</span> : null}
@@ -197,31 +223,162 @@ function hostOf(url: string): string {
 const HOW_TO_STEPS: Array<{ title: string; detail: string }> = [
   {
     title: "Callback URL ต้องตรงทุกตัวอักษร",
-    detail: `ในหน้า "ระบบย่อย (SSO)" ของ ${CENTRAL_NAME} ช่อง Callback URL ต้องมีค่าด้านบนตรงทั้งโปรโตคอล พอร์ต และ path เพิ่มได้หลายรายการด้วยปุ่ม "+ เพิ่ม callback" อย่าลบ callback ที่ระบบอื่นยังใช้อยู่`,
+    detail: `ผู้พัฒนาระบบนี้ตั้ง callback เองที่เมนู "${ACCESS_MENU}" ของ ${CENTRAL_NAME} ต้องมีค่าด้านบนตรงทั้งโปรโตคอล พอร์ต และ path (ตั้งได้หลายรายการ) อย่าลบ callback ที่เครื่องอื่นยังใช้อยู่`,
   },
   {
     title: "ย้ายที่อยู่ของแอป",
     detail:
-      "เพิ่ม callback ใหม่ในระบบกลางก่อน แล้วจึงแก้ CORE_OIDC_REDIRECT_URI, CORS_ORIGIN และ NEXT_PUBLIC_API_URL ใน .env ของเซิร์ฟเวอร์ แล้วรีสตาร์ท (เว็บต้อง build ใหม่) ลบ callback เก่าหลังตรวจผ่าน ผู้ใช้จะได้ไม่หลุดระหว่างเปลี่ยน",
+      `เพิ่ม callback ใหม่ในเมนู "${ACCESS_MENU}" ก่อน แล้วจึงแก้ CORE_OIDC_REDIRECT_URI, CORS_ORIGIN และ NEXT_PUBLIC_API_URL ใน .env ของเซิร์ฟเวอร์ แล้วรีสตาร์ท (เว็บต้อง build ใหม่) ลบ callback เก่าหลังตรวจผ่าน ผู้ใช้จะได้ไม่หลุดระหว่างเปลี่ยน`,
   },
   {
-    title: "client secret รั่ว",
+    title: "client secret รั่วหรือหาย",
     detail:
-      "สร้าง secret ใหม่ในหน้าระบบย่อย (ค่าเดิมใช้ไม่ได้ทันที) แล้วแก้ CORE_OIDC_CLIENT_SECRET ใน .env และรีสตาร์ท API ทันที ระหว่างนั้นผู้ใช้จะเข้าสู่ระบบไม่ได้",
+      `กด "สร้าง secret ใหม่" ที่เมนู "${ACCESS_MENU}" (ค่าเดิมใช้ไม่ได้ทันที ทั้งการเข้าสู่ระบบและ API ข้อมูล) ดาวน์โหลดไฟล์คู่มือจากหน้าต่างนั้น รัน node tools/setup/core-env.mjs "<ไฟล์>" --force บนเซิร์ฟเวอร์ แล้วรีสตาร์ท API ทันที ระหว่างนั้นผู้ใช้จะเข้าสู่ระบบไม่ได้`,
   },
-  { title: "บทบาทและสิทธิ์", detail: "บทบาทที่เข้าแอปได้และสิทธิ์ของระบบงานที่ส่งมา ตั้งในหน้าระบบย่อยเดียวกัน มีผลเมื่อผู้ใช้เข้าสู่ระบบใหม่" },
-  { title: "ตรวจอีกครั้ง", detail: 'แก้แล้วกด "ตรวจการเชื่อมต่อ" อีกครั้ง' },
+  {
+    title: "ชุดข้อมูล ช่องข้อมูล และโรงเรียนของข้อมูล",
+    detail: `แอปนี้ดึงข้อมูลชุดไหน ช่องไหน ของโรงเรียนไหนได้ Dev ของ ${CENTRAL_NAME} เป็นผู้กำหนดใน Profile ของระบบนี้ ต้องการเพิ่มให้ติดต่อ Dev ของ ${CENTRAL_NAME} ส่วนสิทธิ์ของผู้ใช้ในแอปนี้ตั้งที่หน้า "กำหนดผู้ดูแล" และ "สิทธิ์การเข้าถึงเมนู"`,
+  },
+  { title: "ตรวจอีกครั้ง", detail: 'แก้แล้วกด "ตรวจการเชื่อมต่อ" และ "ตรวจการเชื่อมต่อ API ข้อมูล" อีกครั้ง' },
 ];
 
 /** สาเหตุของแต่ละรหัสสำหรับผู้ดูแล (ข้อความที่ผู้ใช้เห็นบนหน้า login อยู่ที่ SSO_ERROR_MESSAGES ใน @pcshs/shared) */
 const FAILURE_CAUSES: Record<SsoErrorCode, string> = {
-  sso_unavailable: "ต่อระบบกลางไม่ได้ (อ่านค่าตั้งหรือแลก token ไม่สำเร็จ) ตรวจ CORE_OIDC_ISSUER และเครือข่ายของเซิร์ฟเวอร์",
+  sso_unavailable: "ต่อบริการเข้าสู่ระบบไม่ได้ (อ่านค่าตั้งหรือแลก token ไม่สำเร็จ) ตรวจ CORE_OIDC_ISSUER และเครือข่ายของเซิร์ฟเวอร์",
   sso_expired: "คำขอหมดอายุหรือถูกใช้ไปแล้ว มักเกิดจากผู้ใช้กดย้อนกลับหรือเปิดลิงก์เดิมซ้ำ",
   sso_browser_mismatch: "กลับมาจากระบบกลางด้วยเบราว์เซอร์อื่น หรือกดเข้าสู่ระบบซ้อนหลายแท็บ",
-  sso_access_denied: "ระบบกลางไม่อนุญาตบัญชีนั้น (บทบาทไม่อยู่ในรายการที่ให้เข้า) หรือผู้ใช้กดไม่อนุญาต",
-  sso_rate_limited: "ระบบกลางจำกัดจำนวนครั้งชั่วคราว เพราะเข้าสู่ระบบถี่เกินไป",
-  sso_failed: "สาเหตุอื่น ดูรายละเอียดใน log ของ API",
+  sso_access_denied: "ผู้ใช้กด \"ไม่อนุญาต\" ที่หน้าขออนุญาตของระบบกลาง (เห็นครั้งแรกที่เข้าระบบนี้)",
+  sso_rate_limited: "บริการเข้าสู่ระบบจำกัดจำนวนครั้งชั่วคราว เพราะเข้าสู่ระบบถี่เกินไป",
+  sso_failed: "สาเหตุอื่น เช่น secret ไม่ตรง (แลก token ได้ invalid_client) ดูรายละเอียดใน log ของ API และผลตรวจ API ข้อมูล",
 };
+
+/** สีป้ายของกลุ่มช่องตามความอ่อนไหว (มีชื่อระดับกำกับทุกแถว ไม่ใช้สีบอกความหมายอย่างเดียว) */
+const TIER_BADGE: Record<ExtFieldTier, "secondary" | "info" | "destructive"> = { general: "secondary", contact: "info", sensitive: "destructive" };
+
+/** กลุ่มช่องที่ได้รับของชุดข้อมูลหนึ่ง แยกแถวตามระดับความอ่อนไหว ข้อมูลอ่อนไหวเป็นสีแดงพร้อมไอคอน */
+function GrantFields({ grant }: { grant: SsoGrant }) {
+  if (!datasetHasFields(grant.dataset)) return <p className="text-xs text-muted-foreground">ได้ทุกช่อง</p>;
+  const groups = grant.fields.flatMap((code) => {
+    const group = extFieldGroup(grant.dataset, code);
+    return group ? [{ code, group }] : [];
+  });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-xs text-muted-foreground">
+        ได้เสมอ: <span className="font-mono">{EXT_ALWAYS_FIELDS.join(", ")}</span>
+        {groups.length === 0 ? " (ยังไม่ได้รับกลุ่มช่องอื่น)" : null}
+      </p>
+      {EXT_FIELD_TIERS.map((tier) => {
+        const in_tier = groups.filter((item) => item.group.tier === tier);
+        if (in_tier.length === 0) return null;
+        return (
+          <div key={tier} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-2">
+            <span className={cn("shrink-0 text-xs sm:w-36 sm:pt-0.5", tier === "sensitive" ? "font-medium text-destructive" : "text-muted-foreground")}>
+              {tier === "sensitive" ? <ShieldAlert className="mr-1 inline size-3.5 align-[-2px]" aria-hidden="true" /> : null}
+              {EXT_FIELD_TIER_LABELS[tier]}
+            </span>
+            <ul className="flex flex-wrap gap-1.5" aria-label={`${EXT_DATASET_LABELS[grant.dataset]} ${EXT_FIELD_TIER_LABELS[tier]}`}>
+              {in_tier.map(({ code, group }) => (
+                <li key={code}>
+                  <Badge variant={TIER_BADGE[tier]} className="h-auto py-0.5 whitespace-normal" title={group.keys.join(", ")}>
+                    {group.name}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** ป้ายของการตรวจ API ข้อมูล: ผล ok แสดงชื่อระบบ โรงเรียนของข้อมูล ชุดข้อมูลและกลุ่มช่องที่ได้รับ */
+function DataApiResult({ check }: { check: SsoDataApiCheck }) {
+  if (check.status === "not_configured") {
+    return (
+      <Alert variant="warning">
+        <TriangleAlert aria-hidden="true" />
+        <AlertTitle>ยังไม่ได้ตั้งที่อยู่ API ข้อมูล</AlertTitle>
+        <AlertDescription>
+          ใส่ค่า DATA_API_URL จากไฟล์คู่มือเป็น CORE_API_URL ใน .env ของเซิร์ฟเวอร์ (หรือรัน node tools/setup/core-env.mjs กับไฟล์คู่มือ) แล้วรีสตาร์ท API
+          ระหว่างนี้เข้าสู่ระบบได้ตามปกติ แต่ระบบงานที่ดึงข้อมูลจาก {CENTRAL_NAME} จะใช้ไม่ได้
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (check.status === "fail") {
+    return (
+      <Alert variant="destructive">
+        <CircleX aria-hidden="true" />
+        <AlertTitle>{check.title}</AlertTitle>
+        <AlertDescription>
+          <p className="mb-0! break-words">{check.detail}</p>
+          <p className="mb-0! font-mono text-xs opacity-80">{check.code}</p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  const { client } = check;
+  const has_sensitive = client.grants.some((grant) => highestTier(grant) === "sensitive");
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border p-3">
+      <div className="flex items-start gap-3">
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", STATUS_STYLE.ok.tile)}>
+          <CircleCheck className="size-[18px]" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">เชื่อมต่อได้ และ secret ใช้ได้</p>
+          <p className="text-sm text-muted-foreground">ตอบใน {check.elapsed_ms} ms</p>
+        </div>
+        <Badge variant="success">ผ่าน</Badge>
+      </div>
+      <dl className="divide-y border-t">
+        <SettingRow icon={IdCard} label={`ชื่อระบบนี้ใน ${CENTRAL_NAME}`}>
+          <span className="font-medium break-words">{client.name}</span>
+        </SettingRow>
+        <SettingRow icon={School} label="ข้อมูลของโรงเรียน">
+          {client.school_id ? (
+            <span>
+              รหัสโรงเรียน <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{client.school_id}</code>
+            </span>
+          ) : (
+            "ทุกโรงเรียนในกลุ่ม"
+          )}
+        </SettingRow>
+        <SettingRow icon={Layers} label="ชุดข้อมูลและช่องที่ได้รับ" align_top>
+          {client.grants.length === 0 ? (
+            <span className="text-muted-foreground">ยังไม่ได้รับชุดข้อมูลใด ติดต่อ Dev ของ {CENTRAL_NAME}</span>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {client.grants.map((grant) => (
+                <li key={grant.dataset} className="flex flex-col gap-1.5">
+                  <p className="font-medium">
+                    {EXT_DATASET_LABELS[grant.dataset]} <span className="font-normal text-muted-foreground">· {DATA_LEVEL_LABELS[grant.level]}</span>
+                  </p>
+                  <GrantFields grant={grant} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SettingRow>
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        ช่องที่ไม่ได้รับจะไม่มีในคำตอบเลย โค้ดของระบบงานต้องรับมือกับช่องที่ไม่มีเสมอ ต้องการช่องเพิ่มให้ขอ Dev ของ {CENTRAL_NAME}
+      </p>
+      {has_sensitive ? (
+        <Alert variant="warning">
+          <ShieldAlert aria-hidden="true" />
+          <AlertTitle>ระบบนี้ได้รับข้อมูลอ่อนไหว</AlertTitle>
+          <AlertDescription>
+            ช่องระดับข้อมูลอ่อนไหว (เช่น เลขประจำตัวประชาชน วันเกิด สุขภาพ ครอบครัว) อยู่ภายใต้ พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล ห้ามเก็บลงฐานข้อมูลของแอปนี้ ห้าม log
+            และส่งให้หน้าเว็บเฉพาะที่จำเป็นต้องแสดง ถ้าไม่ได้ใช้ ให้ขอ Dev ของ {CENTRAL_NAME} ถอนออก
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </div>
+  );
+}
 
 export function SsoSettingsPage() {
   const router = useRouter();
@@ -232,6 +389,9 @@ export function SsoSettingsPage() {
   const [check, set_check] = useState<SsoCheckResult | null>(null);
   const [check_error, set_check_error] = useState<string | null>(null);
   const [checking, set_checking] = useState(false);
+  const [data_check, set_data_check] = useState<SsoDataApiCheck | null>(null);
+  const [data_check_error, set_data_check_error] = useState<string | null>(null);
+  const [data_checking, set_data_checking] = useState(false);
 
   /** เซสชันหมด: พาไปหน้า login แล้วกลับมาหน้านี้ คืน true เมื่อจัดการแล้ว */
   const handleUnauthenticated = useCallback(
@@ -272,6 +432,16 @@ export function SsoSettingsPage() {
     }
   }
 
+  async function runDataCheck() {
+    set_data_checking(true);
+    set_data_check_error(null);
+    const result = await checkDataApiConnection();
+    set_data_checking(false);
+    if (handleUnauthenticated(result)) return;
+    if (result.ok) set_data_check(result.data);
+    else set_data_check_error(problemMessage(result.problem));
+  }
+
   if (!allowed) {
     return (
       <Alert variant="warning">
@@ -301,7 +471,7 @@ export function SsoSettingsPage() {
 
   return (
     <div className={cn("flex w-full flex-col gap-4", FADE_IN)}>
-      <PageHeader icon={KeyRound} title="ตั้งค่า Callback (SSO)" description={<>ค่าที่ใช้เชื่อมแอปนี้กับระบบกลาง {CENTRAL_NAME} และผลการเชื่อมต่อ</>}>
+      <PageHeader icon={KeyRound} title="ตั้งค่า Callback (SSO)" description={<>ค่าที่ใช้เชื่อมแอปนี้กับระบบกลาง {CENTRAL_NAME} (เข้าสู่ระบบและ API ข้อมูล) และผลการเชื่อมต่อ</>}>
         <Button type="button" size="lg" animate className="cursor-pointer px-4" onClick={runCheck} disabled={checking}>
           {checking ? <Spinner /> : <RefreshCw data-icon="inline-start" />}
           {checking ? "กำลังตรวจ…" : "ตรวจการเชื่อมต่อ"}
@@ -311,7 +481,7 @@ export function SsoSettingsPage() {
       {settings.uses_mock ? (
         <Alert variant="warning">
           <FlaskConical aria-hidden="true" />
-          <AlertTitle>ตอนนี้ไม่ได้ต่อกับ PCSHS-Core จริง</AlertTitle>
+          <AlertTitle>ตอนนี้ไม่ได้ต่อกับ {CENTRAL_NAME} ตัวจริง</AlertTitle>
           <AlertDescription>
             CORE_OIDC_ISSUER ชี้ไปที่เครื่องนี้เอง ใช้ได้เฉพาะตอนพัฒนา
           </AlertDescription>
@@ -337,9 +507,9 @@ export function SsoSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">ค่าที่ลงทะเบียนในระบบกลาง</CardTitle>
+          <CardTitle className="text-lg">ค่าที่ต้องตรงกับระบบกลาง</CardTitle>
           <CardDescription>
-            ใส่ค่าเหล่านี้ในหน้า &quot;ระบบย่อย (SSO)&quot; ของ {CENTRAL_NAME} ให้ตรงทุกตัวอักษร ค่ามาจากไฟล์ .env ของเซิร์ฟเวอร์ แก้จากหน้านี้ไม่ได้
+            Callback URL ด้านล่างต้องอยู่ในรายการ Callback ที่ตั้งไว้ในเมนู &quot;{ACCESS_MENU}&quot; ของ {CENTRAL_NAME} ทุกตัวอักษร ค่าในหน้านี้มาจากไฟล์ .env ของเซิร์ฟเวอร์ แก้จากหน้านี้ไม่ได้
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
@@ -373,7 +543,7 @@ export function SsoSettingsPage() {
               ) : (
                 <Badge variant="warning" className="h-auto py-0.5 text-left whitespace-normal">
                   <TriangleAlert />
-                  ยังเป็นค่าตัวอย่าง ต้องใส่ค่าจริงจากระบบกลาง
+                  ยังเป็นค่าตัวอย่าง ต้องกดสร้าง secret ที่เมนู {ACCESS_MENU}
                 </Badge>
               )}
             </SettingRow>
@@ -391,8 +561,8 @@ export function SsoSettingsPage() {
         <CardHeader>
           <CardTitle className="text-lg">ข้อมูลที่ขอจากระบบกลาง (scope)</CardTitle>
           <CardDescription>
-            แต่ละ scope คือกลุ่มข้อมูลที่ {CENTRAL_NAME} ส่งให้แอปนี้ตอนผู้ใช้เข้าสู่ระบบ และสิ่งที่ระบบงานนำไปใช้ต่อได้ ระบบงานที่พัฒนาต่อต้องใช้ข้อมูลชุดนี้เป็นฐาน
-            ห้ามสร้างตารางหรือฟอร์มที่เก็บข้อมูลซ้ำกับรายการนี้
+            แต่ละ scope คือกลุ่มข้อมูลที่ {CENTRAL_NAME} ส่งให้แอปนี้ตอนผู้ใช้เข้าสู่ระบบ (ผู้ใช้เห็นหน้าขออนุญาตครั้งแรกที่เข้าระบบนี้) และสิ่งที่ระบบงานนำไปใช้ต่อได้
+            ระบบงานที่พัฒนาต่อต้องใช้ข้อมูลชุดนี้เป็นฐาน ห้ามสร้างตารางหรือฟอร์มที่เก็บข้อมูลซ้ำกับรายการนี้
           </CardDescription>
           <CardAction className="self-center">
             <Badge variant="secondary" className="tabular-nums">
@@ -547,8 +717,50 @@ export function SsoSettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-lg">API ข้อมูลจาก {CENTRAL_NAME}</CardTitle>
+          <CardDescription>
+            เซิร์ฟเวอร์ของแอปนี้ดึงรายชื่อนักเรียน บุคลากร และโรงเรียน ด้วย client_id และ client secret ชุดเดียวกับการเข้าสู่ระบบ เฉพาะชุดข้อมูลและช่องข้อมูลที่ Dev ของ {CENTRAL_NAME} อนุญาต
+            การตรวจนี้เรียกข้อมูลของระบบนี้ (ไม่ใช่ข้อมูลคน) จึงยืนยันได้ว่า client secret ใน .env ยังใช้ได้
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <dl className="divide-y">
+            <SettingRow icon={Database} label="ที่อยู่ API ข้อมูล" env_name="CORE_API_URL">
+              {settings.data_api_url ? (
+                <code className="font-mono text-xs break-all">{settings.data_api_url}</code>
+              ) : (
+                <Badge variant="warning">
+                  <TriangleAlert />
+                  ยังไม่ได้ตั้ง
+                </Badge>
+              )}
+            </SettingRow>
+          </dl>
+          {data_check_error ? (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>ตรวจไม่สำเร็จ</AlertTitle>
+              <AlertDescription>{data_check_error}</AlertDescription>
+            </Alert>
+          ) : null}
+          {data_check ? <DataApiResult check={data_check} /> : null}
+        </CardContent>
+        {/* วันเวลาที่ตรวจอยู่ท้ายการ์ด ไม่ใช้ CardAction เพราะหัวการ์ดจะแบ่งสองคอลัมน์จนชื่อการ์ดถูกบีบบนมือถือ */}
+        <CardFooter className="flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-center text-xs text-muted-foreground sm:text-left">
+            {data_check ? `ตรวจเมื่อ ${formatDateTime(data_check.checked_at)}` : "ยังไม่ได้ตรวจ ผลจะแสดงด้านบน"}
+          </span>
+          <Button type="button" variant="outline" animate className="w-full cursor-pointer sm:w-auto" onClick={runDataCheck} disabled={data_checking}>
+            {data_checking ? <Spinner /> : <Database data-icon="inline-start" />}
+            {data_checking ? "กำลังตรวจ…" : "ตรวจการเชื่อมต่อ API ข้อมูล"}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-lg">วิธีแก้ค่า</CardTitle>
-          <CardDescription>ทำร่วมกับผู้ดูแลเซิร์ฟเวอร์ของแอปนี้ และผู้ดูแลระบบกลาง</CardDescription>
+          <CardDescription>ทำร่วมกับผู้ดูแลเซิร์ฟเวอร์ของแอปนี้ และ Dev ของระบบกลาง</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="flex flex-col gap-3 text-sm">

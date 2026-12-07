@@ -331,7 +331,7 @@ function ManagerPanel({ config, rows, error, can_manage, reload, onUnauthenticat
               </span>
               <p className="font-medium">{spaceDev(`ยังไม่มี${noun(config)}`)}</p>
               <p className="text-sm text-muted-foreground">
-                {config.key === "dev" ? "ผู้ดูแลโรงเรียนตั้งตัวเองเป็น Dev คนแรกได้ที่หน้าแรก" : can_manage ? spaceDev(`กดปุ่ม “เพิ่ม${noun(config)}” ด้านบนเพื่อเริ่มกำหนด`) : "เมื่อมีรายชื่อจะแสดงที่นี่"}
+                {config.key === "dev" ? "บัญชีที่อีเมลอยู่ใน FIRST_MANAGER_EMAILS ตั้งตัวเองเป็น Dev คนแรกได้ที่หน้าแรก" : can_manage ? spaceDev(`กดปุ่ม “เพิ่ม${noun(config)}” ด้านบนเพื่อเริ่มกำหนด`) : "เมื่อมีรายชื่อจะแสดงที่นี่"}
               </p>
             </div>
           ) : (
