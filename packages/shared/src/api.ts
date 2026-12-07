@@ -26,6 +26,7 @@ export const ERROR_CODES = [
   "core_api_unavailable",
   "core_api_invalid_client",
   "core_dataset_not_granted",
+  "core_field_not_granted",
   "core_api_forbidden",
   "core_api_rate_limited",
   "route_not_found",

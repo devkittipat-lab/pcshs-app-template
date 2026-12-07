@@ -296,10 +296,11 @@ const FIXTURES = {
       client_id: "00000000-0000-4000-8000-000000000000",
       name: "ระบบงานตัวอย่าง ชื่อยาวเพื่อทดสอบการตัดบรรทัดของหน้าตั้งค่า",
       school_id: "PREVIEW",
+      // มีครบสามระดับความอ่อนไหว (ข้อมูลอ่อนไหวต้องเห็นเป็นสีแดงพร้อมคำเตือน) และชุดที่ไม่มีกลุ่มช่อง (schools = ได้ทุกช่อง)
       grants: [
-        { dataset: "students", level: "read" },
-        { dataset: "personnel", level: "read" },
-        { dataset: "schools", level: "read" },
+        { dataset: "students", level: "read", fields: ["name", "email", "student_code", "class", "status", "phone", "emergency_contact", "health", "family"] },
+        { dataset: "personnel", level: "read", fields: ["name", "email", "line", "status", "position"] },
+        { dataset: "schools", level: "read", fields: [] },
       ],
     },
   },

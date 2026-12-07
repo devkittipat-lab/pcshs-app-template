@@ -28,6 +28,8 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   core_api_unavailable: { status: 503, title: "ดึงข้อมูลจาก PCSHS Data Center ไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" },
   core_api_invalid_client: { status: 502, title: "PCSHS Data Center ไม่รับรหัสเชื่อมต่อของระบบนี้ ติดต่อผู้ดูแลระบบ" },
   core_dataset_not_granted: { status: 403, title: "ระบบนี้ยังไม่ได้รับอนุญาตให้ใช้ข้อมูลชุดนี้จาก PCSHS Data Center" },
+  // กรอง (เช่น ชั้น ห้อง สายงาน สถานะ) ด้วยกลุ่มช่องที่ Dev ของ Data Center ยังไม่ได้ให้ระบบนี้
+  core_field_not_granted: { status: 403, title: "ตัวกรองนี้ต้องใช้ช่องข้อมูลที่ Dev ของ PCSHS Data Center ยังไม่ได้ให้ระบบนี้" },
   core_api_forbidden: { status: 403, title: "ระบบนี้ดูข้อมูลของโรงเรียนนี้จาก PCSHS Data Center ไม่ได้" },
   core_api_rate_limited: { status: 429, title: "ดึงข้อมูลจาก PCSHS Data Center ถี่เกินไป รอสักครู่แล้วลองใหม่" },
   route_not_found: { status: 404, title: "ไม่พบเส้นทางที่ร้องขอ" },
