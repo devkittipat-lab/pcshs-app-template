@@ -12,3 +12,4 @@ export * from "./request-logs";
 export * from "./system-managers";
 export * from "./app-managers";
 export * from "./menu-grants";
+export * from "./core-data";

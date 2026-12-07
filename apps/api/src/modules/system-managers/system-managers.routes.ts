@@ -7,7 +7,7 @@ import { system_managers_service } from "./system-managers.service";
 
 /**
  * ผู้จัดการระบบ (สิทธิ์ system_admin มาจากรายชื่อในตาราง auth.system_managers ของแอปนี้ ไม่ใช่จากส่วนกลาง)
- * /setup และ /claim: ทุกคนที่เข้าสู่ระบบ (claim ต้องมีบทบาท FIRST_MANAGER_ROLE และยังไม่มีผู้จัดการ)
+ * /setup และ /claim: ทุกคนที่เข้าสู่ระบบ (claim ต้องมีบทบาท FIRST_MANAGER_ROLE หรืออีเมลอยู่ใน FIRST_MANAGER_EMAILS และยังไม่มีผู้จัดการ)
  * อ่านรายชื่อ: system_admin: read · เพิ่ม/ถอน/ค้นบัญชี: system_admin: update (เจ้าของ)
  * ค้นบัญชีใช้ POST เพราะคำค้นเป็นชื่อ/อีเมล ห้ามอยู่ใน path หรือ query (ถูกบันทึกใน request_logs)
  */
@@ -15,7 +15,8 @@ export const system_managers_router = Router();
 system_managers_router.use(requireAuth);
 
 system_managers_router.get("/setup", async (req, res) => {
-  sendOk(res, await system_managers_service.setupStatus(currentUser(req).roles));
+  const user = currentUser(req);
+  sendOk(res, await system_managers_service.setupStatus(user.id, user.roles));
 });
 
 system_managers_router.post("/claim", async (req, res) => {

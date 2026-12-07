@@ -4,8 +4,11 @@ import { createLimiter } from "../auth/auth.limiter";
 import { requireAccess, requireAuth } from "../auth/auth.middleware";
 import { settings_service } from "./settings.service";
 
-/** ตรวจกับระบบกลางได้ไม่เกินเท่านี้ต่อ IP ใน 15 นาที (ทุกครั้งยิงคำขอไประบบกลางจริง ซึ่งมี rate limit ของตัวเอง) */
+/** ตรวจกับระบบกลางได้ไม่เกินเท่านี้ต่อ IP ใน 15 นาที (ทุกครั้งยิงคำขอไป PCSHS Data Center จริง ซึ่งมี rate limit ของตัวเอง) */
 const SSO_CHECK_LIMIT = 10;
+const sso_check_limiter = createLimiter(SSO_CHECK_LIMIT, false);
+/** ตัวนับแยกของการตรวจ API ข้อมูล (secret ผิดแต่ละครั้งนับเป็นการยืนยันตัวผิดที่ Data Center ด้วย) */
+const data_api_check_limiter = createLimiter(SSO_CHECK_LIMIT, false);
 
 /**
  * หน้าตั้งค่าของแอป: ต้องมีสิทธิ์ system_admin (ผู้จัดการระบบตามรายชื่อในตาราง auth.system_managers ดู modules/system-managers)
@@ -20,6 +23,11 @@ settings_router.get("/sso", async (_req, res) => {
 });
 
 /** ตรวจกับระบบกลางจริง (POST เพราะทุกครั้งส่งคำขอออกไปภายนอก ไม่ให้ถูกเรียกซ้ำจากการ prefetch หรือแคช) */
-settings_router.post("/sso/check", createLimiter(SSO_CHECK_LIMIT, false), async (_req, res) => {
+settings_router.post("/sso/check", sso_check_limiter, async (_req, res) => {
   sendOk(res, await settings_service.checkSso());
+});
+
+/** ตรวจ API ข้อมูลของ PCSHS Data Center: เรียก GET /me ด้วย client_id + secret ของแอปนี้ (POST ด้วยเหตุผลเดียวกับด้านบน) */
+settings_router.post("/sso/data-api/check", data_api_check_limiter, async (_req, res) => {
+  sendOk(res, await settings_service.checkDataApi());
 });

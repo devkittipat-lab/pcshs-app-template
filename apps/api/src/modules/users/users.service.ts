@@ -3,7 +3,7 @@ import type { UserRow } from "@pcshs/db";
 import { HttpError } from "../../lib/http-error";
 import { users_repository as repo } from "./users.repository";
 
-/** ข้อมูลผู้ใช้ที่ได้จากระบบกลางตอนเข้าสู่ระบบ (ประกอบจาก ID token + /me ใน auth/sso.client.ts) */
+/** ข้อมูลผู้ใช้ที่ได้จากระบบกลางตอนเข้าสู่ระบบ (ประกอบจาก ID token + userinfo ใน auth/sso.client.ts) */
 export type CentralProfile = {
   sub: string;
   email: string | null;

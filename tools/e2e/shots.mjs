@@ -3,10 +3,10 @@
 //
 //   node tools/e2e/shots.mjs                      ทุกหน้า
 //   node tools/e2e/shots.mjs /dashboard/about     เฉพาะหน้าที่ระบุ (ใส่ได้หลาย path)
-//   SHOTS_USER=teacher node tools/e2e/shots.mjs   ดูแบบผู้ใช้ทั่วไป (ค่าเริ่มต้น admin = ผู้ดูแลโรงเรียน)
+//   SHOTS_USER=teacher node tools/e2e/shots.mjs   ดูแบบผู้ใช้ทั่วไป (ค่าเริ่มต้น admin = เจ้าของระบบ)
 //
 // วิธีทำงาน: เบราว์เซอร์ทดสอบดักคำขอที่ไป API แล้วตอบด้วยข้อมูลตัวอย่างในไฟล์นี้ (FIXTURES) แทน
-// จึงไม่ต้องเข้าสู่ระบบ ไม่แตะ PCSHS-Core ฐานข้อมูล หรือ API จริง และไม่มีโค้ดจำลองอยู่ในตัวแอป
+// จึงไม่ต้องเข้าสู่ระบบ ไม่แตะ PCSHS Data Center ฐานข้อมูล หรือ API จริง และไม่มีโค้ดจำลองอยู่ในตัวแอป
 // ใช้ดู "หน้าตา" เท่านั้น ไม่ได้พิสูจน์ว่า API หรือสิทธิ์ทำงานถูก (เรื่องนั้นใช้ check.sh และการตรวจด้วยบัญชีจริง)
 // API เปลี่ยนรูปคำตอบ หรือมีหน้าใหม่ที่เรียก endpoint ใหม่ ต้องเพิ่มข้อมูลตัวอย่างที่นี่ (endpoint ที่ไม่มีจะตอบ 404 และถูกรายงาน)
 import { spawn } from "node:child_process";
@@ -27,14 +27,14 @@ const VIEWPORTS = {
 
 // ---- ข้อมูลตัวอย่าง (สมมติทั้งหมด) รูปตามชนิดใน packages/shared ----
 const NOW = "2026-12-03T09:30:00.000Z";
-// admin = เจ้าของระบบ (system_admin: read + update) มีครบทุกระดับ (school_manager + group_manager) · manager = Dev ทั่วไป (read อย่างเดียว) · newadmin = ผู้ดูแลโรงเรียนที่ยังไม่เป็นผู้จัดการ (ใช้คู่กับ SHOTS_SETUP=1)
+// admin = เจ้าของระบบ (system_admin: read + update) มีครบทุกระดับ (school_manager + group_manager) · manager = Dev ทั่วไป (read อย่างเดียว) · newadmin = ผู้ติดตั้งที่ยังไม่เป็นผู้จัดการ (อีเมลอยู่ใน FIRST_MANAGER_EMAILS ใช้คู่กับ SHOTS_SETUP=1)
 // teacher = ผู้ใช้ทั่วไป · devonly = Dev ที่ไม่มีเมนูงาน · schoolmgr = ผู้จัดการโรงเรียนอย่างเดียว · groupmgr = ผู้จัดการกลุ่มอย่างเดียว
 const ALL_ACTIONS = ["create", "delete", "read", "update"];
 const PERSONAS = {
-  admin: { roles: ["personnel", "school_admin"], access: { example: ALL_ACTIONS, app_settings: ["update"], system_admin: ["read", "update"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS, staff: ["read"] } },
+  admin: { roles: ["personnel", "teacher"], access: { example: ALL_ACTIONS, app_settings: ["update"], system_admin: ["read", "update"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS, staff: ["read"] } },
   manager: { roles: ["personnel"], access: { example: ["read"], system_admin: ["read"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS }, via_dev: ["school_manager", "group_manager"] },
-  newadmin: { roles: ["personnel", "school_admin"], access: { example: ["read"], app_settings: ["update"] } },
-  teacher: { roles: ["personnel"], access: { example: ["read"] } },
+  newadmin: { roles: ["personnel", "teacher"], access: { example: ["read"] } },
+  teacher: { roles: ["personnel", "teacher"], access: { example: ["read"] } },
   schoolmgr: { roles: ["personnel"], access: { example: ["create", "read", "update"], school_manager: ALL_ACTIONS } },
   groupmgr: { roles: ["personnel"], access: { example: ["read"], group_manager: ALL_ACTIONS } },
   // devonly = Dev ที่ไม่มีสิทธิ์ใช้ระบบงานเลย (หน้าแรกขึ้นสถานะว่าง เมนูมีแต่ส่วน DEV)
@@ -196,7 +196,7 @@ const MENU_GRANTS = [
     email: "sample.long.name@example.ac.th",
     school: "โรงเรียนตัวอย่าง ทดสอบชื่อยาว",
   }),
-  MENU_GRANT("019b0000-0000-7000-8000-000000000a06", "app_settings", "role", "school_admin", ["update"]),
+  MENU_GRANT("019b0000-0000-7000-8000-000000000a06", "app_settings", "role", "staff", ["update"]),
 ];
 
 const FIXTURES = {
@@ -278,13 +278,30 @@ const FIXTURES = {
   "GET /examples/schools": { items: EXAMPLE_SCHOOLS },
   "GET /settings/sso": {
     redirect_uri: "https://api.example.com/auth/callback",
-    issuer: "https://core.example.com/auth/oidc",
+    issuer: "https://auth.example.com",
     client_id: "00000000-0000-4000-8000-000000000000",
     client_secret: "configured",
     web_origin: "https://app.example.com",
     scopes: ["openid", "profile", "email", "school", "roles", "permissions"],
     uses_mock: false,
+    data_api_url: "https://api.datacenter.example.com/ext/v1",
     logins: { last_success_at: NOW, window_hours: 24, failures: [] },
+  },
+  // ผลตรวจ API ข้อมูล (ถ่ายด้วย SHOTS_DO ที่กดปุ่ม "ตรวจการเชื่อมต่อ API ข้อมูล")
+  "POST /settings/sso/data-api/check": {
+    status: "ok",
+    checked_at: NOW,
+    elapsed_ms: 84,
+    client: {
+      client_id: "00000000-0000-4000-8000-000000000000",
+      name: "ระบบงานตัวอย่าง ชื่อยาวเพื่อทดสอบการตัดบรรทัดของหน้าตั้งค่า",
+      school_id: "PREVIEW",
+      grants: [
+        { dataset: "students", level: "read" },
+        { dataset: "personnel", level: "read" },
+        { dataset: "schools", level: "read" },
+      ],
+    },
   },
 };
 

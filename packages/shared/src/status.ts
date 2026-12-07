@@ -9,7 +9,7 @@ export type ConnectionState = (typeof CONNECTION_STATES)[number];
 export type CentralStatus = Pick<SystemStatus, "central" | "checked_at">;
 
 export type SystemStatus = {
-  /** ระบบกลาง PCSHS-Core: อ่านค่าตั้ง (discovery) ได้หรือไม่ ผลแคชไว้ฝั่งเซิร์ฟเวอร์ (ใช้ได้ 10 นาที · ขัดข้อง 20 วินาที) */
+  /** บริการเข้าสู่ระบบของ PCSHS Data Center: อ่านค่าตั้ง (discovery) ได้หรือไม่ ผลแคชไว้ฝั่งเซิร์ฟเวอร์ (ใช้ได้ 10 นาที · ขัดข้อง 20 วินาที) */
   central: ConnectionState;
   /** ฐานข้อมูลของระบบงานนี้: ตอบคำสั่งทดสอบได้หรือไม่ */
   database: ConnectionState;

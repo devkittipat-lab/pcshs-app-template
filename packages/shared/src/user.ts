@@ -4,11 +4,14 @@ import { z } from "zod";
 export const uuid_schema = z.uuid();
 
 /**
- * บทบาทของระบบกลางที่รู้จัก ใช้แสดงชื่อไทยเท่านั้น (ตรงกับตัวเลือก "บทบาทที่เข้าระบบนี้ได้" ในหน้าระบบย่อยของ PCSHS-Core)
- * บทบาทของผู้ใช้จริงเป็น string ตามที่ส่วนกลางส่งมา (ส่วนกลางเพิ่มบทบาทใหม่ได้โดยแอปนี้ไม่ต้องแก้โค้ด บทบาทที่ไม่รู้จักแสดงเป็นชื่อดิบ)
- * บทบาทไหนเข้าแอปนี้ได้ ส่วนกลางเป็นผู้กำหนดตอนลงทะเบียน (ไม่อนุญาต = ส่วนกลางตอบ access_denied ตั้งแต่ก่อนมาถึงแอป)
+ * บทบาทที่ PCSHS Data Center ส่งมาใน claim `roles` ใช้แสดงชื่อไทยและเป็นรายการบทบาทในหน้า "สิทธิ์การเข้าถึงเมนู"
+ *   student = นักเรียน · personnel = บุคลากร (มาคู่กับ teacher หรือ staff) · super_admin = ผู้พัฒนา Data Center ไม่กี่คน
+ *   คนที่ยังไม่อยู่ในทะเบียนนักเรียนหรือบุคลากรของ Data Center ได้รายการว่าง แต่ยังเข้าสู่ระบบได้ (ใช้บัญชีโรงเรียน)
+ * บทบาทของผู้ใช้จริงเป็น string ตามที่ส่วนกลางส่งมา (เพิ่มบทบาทใหม่ได้โดยแอปนี้ไม่ต้องแก้โค้ด บทบาทที่ไม่รู้จักแสดงเป็นชื่อดิบ)
+ * Data Center ไม่กรองว่าบทบาทไหนเข้าแอปนี้ได้ ทุกบัญชีโรงเรียนเข้าสู่ระบบได้ แอปนี้ต้องตรวจสิทธิ์เองทุกเส้นทาง
+ * (บทบาทของ PCSHS-Core เดิม parent, alumni, school_admin ไม่มีแล้ว)
  */
-export const KNOWN_ROLES = ["personnel", "student", "parent", "alumni", "school_admin", "super_admin"] as const;
+export const KNOWN_ROLES = ["personnel", "teacher", "staff", "student", "super_admin"] as const;
 export type KnownRole = (typeof KNOWN_ROLES)[number];
 
 /**

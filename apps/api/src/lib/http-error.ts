@@ -11,7 +11,7 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   missing_refresh_token: { status: 401, title: "ไม่พบโทเคนสำหรับต่ออายุ" },
   invalid_refresh_token: { status: 401, title: "โทเคนสำหรับต่ออายุไม่ถูกต้องหรือหมดอายุ" },
   refresh_token_reused: { status: 401, title: "ตรวจพบการใช้โทเคนซ้ำ กรุณาเข้าสู่ระบบใหม่" },
-  sso_unavailable: { status: 503, title: "เชื่อมต่อระบบกลางไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" },
+  sso_unavailable: { status: 503, title: "เชื่อมต่อบริการเข้าสู่ระบบของ PCSHS Data Center ไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" },
   forbidden: { status: 403, title: "ไม่มีสิทธิ์เข้าถึง" },
   // ระบบงานที่ข้อมูลแยกตามโรงเรียน แต่บัญชีนี้ไม่ได้สังกัดโรงเรียนใดในระบบกลาง
   school_required: { status: 403, title: "บัญชีนี้ยังไม่ได้สังกัดโรงเรียนในระบบกลาง จึงใช้ระบบงานนี้ไม่ได้" },
@@ -23,6 +23,13 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   manager_exists: { status: 409, title: "บัญชีหรืออีเมลนี้เป็นผู้จัดการในระดับนี้อยู่แล้ว" },
   manager_setup_done: { status: 409, title: "มีผู้จัดการระบบแล้ว ไม่สามารถตั้งเป็นคนแรกได้อีก" },
   manager_owner_locked: { status: 409, title: "ถอนเจ้าของระบบไม่ได้" },
+  // API ข้อมูลของ PCSHS Data Center (lib/core-data.ts) เป็นปัญหาระหว่างเซิร์ฟเวอร์ จึงไม่ใช้ 401 (เว็บจะเข้าใจว่าผู้ใช้หลุดจากระบบ)
+  core_api_not_configured: { status: 503, title: "ระบบนี้ยังไม่ได้ตั้งค่าการดึงข้อมูลจาก PCSHS Data Center" },
+  core_api_unavailable: { status: 503, title: "ดึงข้อมูลจาก PCSHS Data Center ไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" },
+  core_api_invalid_client: { status: 502, title: "PCSHS Data Center ไม่รับรหัสเชื่อมต่อของระบบนี้ ติดต่อผู้ดูแลระบบ" },
+  core_dataset_not_granted: { status: 403, title: "ระบบนี้ยังไม่ได้รับอนุญาตให้ใช้ข้อมูลชุดนี้จาก PCSHS Data Center" },
+  core_api_forbidden: { status: 403, title: "ระบบนี้ดูข้อมูลของโรงเรียนนี้จาก PCSHS Data Center ไม่ได้" },
+  core_api_rate_limited: { status: 429, title: "ดึงข้อมูลจาก PCSHS Data Center ถี่เกินไป รอสักครู่แล้วลองใหม่" },
   route_not_found: { status: 404, title: "ไม่พบเส้นทางที่ร้องขอ" },
   too_many_attempts: { status: 429, title: "ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่" },
   internal_error: { status: 500, title: "เกิดข้อผิดพลาดภายในระบบ" },

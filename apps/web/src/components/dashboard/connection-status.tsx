@@ -7,7 +7,7 @@ import { CENTRAL_NAME } from "@/lib/app-info";
 import { fetchSystemStatus } from "@/lib/status-client";
 
 /**
- * สถานะการเชื่อมต่อของแอป (GET /status): ระบบกลาง PCSHS-Core และข้อมูลของระบบงานนี้ (ฐานข้อมูล)
+ * สถานะการเชื่อมต่อของแอป (GET /status): บริการเข้าสู่ระบบของระบบกลาง PCSHS Data Center และข้อมูลของระบบงานนี้ (ฐานข้อมูล)
  * ตอนเข้าหน้าเว็บ แถบเล็กเลื่อนลงมาจากขอบบน (ConnectionStatusBar) บอกผลแล้วเลื่อนกลับ
  * จากนั้นสถานะย้ายไปแสดงท้าย sidebar เหนือเลขเวอร์ชัน (SidebarConnectionStatus) ตรวจซ้ำเป็นระยะ ถ้าสถานะเปลี่ยน แถบบนเลื่อนลงมาบอกอีกครั้ง
  */
