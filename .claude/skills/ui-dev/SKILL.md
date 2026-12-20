@@ -89,3 +89,4 @@ Report honestly: which pages, which sizes, what you saw, what you fixed, what yo
 - Sidebar is a solid `--rail` strip: 264px open, 64px icon rail (default for new users), mobile sheet below `lg`. Add a menu in `components/dashboard/systems.ts` only, with a `withActive` icon; do not edit `nav-main.tsx`.
 - Every page starts with `PageHeader` (white card, Bold Duotone icon).
 - Shots at more sizes: `SHOTS_SIZES="laptop:1100x800,tablet:900x1000"`. Open the mobile sheet with `SHOTS_DO='document.querySelector("[data-slot=sidebar-trigger]").click()'`.
+- Section headings in the sidebar are all white (no per-section colours). "เกี่ยวกับ" sits in the sidebar footer beside the status button. "เมนูทั้งหมด" (`dashboard/menu-board.tsx`, ⌘K / Ctrl K) lists every menu the user can see from `systems.ts`; new menus appear there automatically.

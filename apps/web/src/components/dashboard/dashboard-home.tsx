@@ -39,14 +39,14 @@ export function DashboardHome() {
   const display_name = user.given_name?.trim() || user.name;
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      {/* แถบทักทาย: สีหลักล้วน วงกลมจางเป็นลวดลาย (ภาพนิ่ง ไม่มีแอนิเมชัน) */}
-      <section className="relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm sm:p-8">
+    <div className="flex w-full flex-col gap-4 sm:gap-6">
+      {/* แถบทักทาย: รูปแบบเดียวกับหน้าแรกของเว็บหลัก (ไล่สีหลักไปน้ำเงินเข้ม วงกลมจางเป็นลวดลาย ภาพนิ่ง ไม่มีแอนิเมชัน) */}
+      <section className="relative overflow-hidden rounded-2xl bg-primary bg-(image:--hero-graphic) p-5 text-primary-foreground shadow-sm sm:p-8">
         <div aria-hidden className="absolute -top-24 -right-16 size-72 rounded-full bg-white/10" />
         <div aria-hidden className="absolute -right-32 -bottom-32 size-96 rounded-full bg-white/8" />
         <div aria-hidden className="absolute -bottom-20 left-1/3 size-48 rounded-full bg-white/5" />
         <div className="relative flex items-center gap-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-3">
             <span className="flex w-fit items-center gap-1.5 rounded-full bg-white/18 px-2.5 py-0.5 text-xs font-medium">
               <CalendarDays className="size-3.5" aria-hidden="true" />
               {TODAY_FORMAT.format(now)}
@@ -54,7 +54,7 @@ export function DashboardHome() {
             <div>
               <p className="text-sm text-white/80">{greeting(now)}</p>
               <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">{display_name}</h1>
-              <p className="mt-1 text-sm text-white/85">ยินดีต้อนรับสู่{APP_NAME}</p>
+              <p className="mt-0.5 text-sm text-white/85 sm:mt-1">ยินดีต้อนรับสู่ {APP_NAME}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-black/15 px-3 py-1 text-xs font-medium">
@@ -87,7 +87,7 @@ export function DashboardHome() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">ระบบงานของคุณ</CardTitle>
+            <CardTitle className="text-sm">ระบบงานของคุณ</CardTitle>
             <CardDescription>เลือกเมนูเพื่อเริ่มใช้งาน</CardDescription>
           </CardHeader>
           <CardContent>
@@ -129,8 +129,9 @@ export function DashboardHome() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">สถานะการเชื่อมต่อ</CardTitle>
-            <CardDescription>ตรวจซ้ำอัตโนมัติทุก 1 นาที</CardDescription>
+            <CardTitle className="text-sm">
+              สถานะการเชื่อมต่อ <span className="ml-1 font-normal text-muted-foreground">ตรวจซ้ำทุก 1 นาที</span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
             <ConnectionStatusList />
@@ -142,15 +143,18 @@ export function DashboardHome() {
         </Card>
       </div>
 
-      <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <span>
-          บทบาทและสิทธิ์มาจากระบบกลาง ณ ตอนเข้าสู่ระบบ ถ้าผู้ดูแลเปลี่ยนสิทธิ์ ให้ออกจากระบบแล้วเข้าใหม่{" "}
-          <Link href="/dashboard/account" className="font-medium text-foreground underline underline-offset-3 hover:text-primary">
-            ดูบัญชีและสิทธิ์
-          </Link>
-        </span>
-      </p>
+      {/* หมายเหตุเรื่องสิทธิ์: การ์ดขาวบนพื้นเทา เหมือนท้ายหน้าแรกของเว็บหลัก */}
+      <Card>
+        <CardContent className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            บทบาทและสิทธิ์มาจากระบบกลาง ณ ตอนเข้าสู่ระบบ ถ้าผู้ดูแลเปลี่ยนสิทธิ์ ให้ออกจากระบบแล้วเข้าใหม่{" "}
+            <Link href="/dashboard/account" className="font-medium text-foreground underline underline-offset-3 hover:text-primary">
+              ดูบัญชีและสิทธิ์
+            </Link>
+          </span>
+        </CardContent>
+      </Card>
     </div>
   );
 }

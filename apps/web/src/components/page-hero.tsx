@@ -24,7 +24,7 @@ export function PageHero({
     <div className={cn("relative overflow-hidden rounded-2xl bg-primary bg-(image:--hero-graphic) p-6 text-primary-foreground shadow-sm sm:p-8", className)}>
       <div className="relative flex items-center gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          {eyebrow ? <span className="w-fit rounded-full bg-white/18 px-2.5 py-0.5 text-xs font-medium">{eyebrow}</span> : null}
+          {eyebrow ? <span className="text-sm font-medium text-white/75">{eyebrow}</span> : null}
           <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
           {description ? <p className="max-w-2xl text-sm text-white/85">{description}</p> : null}
           {children}

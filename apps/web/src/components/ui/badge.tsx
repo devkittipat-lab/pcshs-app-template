@@ -20,7 +20,7 @@ const badgeVariants = cva(
         // ชิปข้อมูล (คาบ ห้อง ชั้น): soft = ฟ้าอ่อนของสีหลัก · neutral = เทา
         soft: "bg-primary/10 text-primary [a]:hover:bg-primary/15",
         neutral: "bg-foreground/[0.06] text-foreground/75 [a]:hover:bg-foreground/10",
-        // ของระดับกลุ่ม จภ. (สีม่วงเดียวกับหัวส่วนกลุ่ม จภ. ใน sidebar)
+        // ของระดับกลุ่ม จภ. (สีม่วง)
         group: "bg-group/12 text-group [a]:hover:bg-group/20",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",

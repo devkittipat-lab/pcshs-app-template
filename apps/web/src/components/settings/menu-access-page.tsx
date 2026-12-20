@@ -55,12 +55,12 @@ const ACTION_TONES: Record<AccessAction, string> = {
   delete: "bg-[#f7dfe3] text-[#c23a3a] hover:bg-[#f2ced4]",
 };
 
-/** สีหัวข้อของแต่ละส่วน ตรงกับสีของส่วนนั้นใน sidebar (ทั่วไป น้ำเงิน · โรงเรียน เขียว · กลุ่ม ม่วง · DEV เหลือง) */
+/** สีหัวข้อของแต่ละส่วน: สีหลักเหมือนกันทุกส่วน (หัวส่วนใน sidebar เป็นสีขาวสีเดียวเหมือนเว็บหลัก ไม่มีสีประจำส่วน) */
 const SECTION_TONES: Record<AppSection["key"], { header: string; border: string }> = {
   user: { header: "bg-primary/8 text-primary", border: "border-primary/25" },
-  school: { header: "bg-emerald-50 text-emerald-700", border: "border-emerald-200" },
-  group: { header: "bg-violet-50 text-violet-700", border: "border-violet-200" },
-  dev: { header: "bg-amber-50 text-amber-800", border: "border-amber-200" },
+  school: { header: "bg-primary/8 text-primary", border: "border-primary/25" },
+  group: { header: "bg-primary/8 text-primary", border: "border-primary/25" },
+  dev: { header: "bg-primary/8 text-primary", border: "border-primary/25" },
 };
 
 const LEVEL_DETAILS: Record<(typeof APP_MANAGER_LEVELS)[number], string> = {

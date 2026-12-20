@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import type { AppSection, SectionKey } from "./systems";
+import type { AppSection } from "./systems";
 
 /** รายการเมนู: มี items = กลุ่มที่กางได้ , มี href = ลิงก์, ไม่มีทั้งคู่ = ยังไม่มีหน้ารองรับ (กดไม่ได้ ติดป้ายเร็วๆ นี้) */
 export type NavItem = {
@@ -39,23 +39,12 @@ export type NavAccess = { resource: Resource; action: AccessAction };
  * เน้นเฉพาะหน้าปัจจุบัน (pathname ตรงกับ href) ข้อมูลเมนูมาจาก systems.ts และกรองตามสิทธิ์ก่อนส่งมาที่นี่แล้ว
  */
 
-/**
- * สีประจำส่วนของเมนู (บนพื้นน้ำเงินเข้ม): ใช้กับหัวส่วนเท่านั้น แถวเมนูเป็นสีขาวเหมือนกันทุกส่วน
- * user = ขาว · school = เขียว · group = ม่วง · dev = เหลือง (เฉพาะส่วน DEV ห้ามใช้เหลืองกับส่วนอื่น)
- */
-const SECTION_TONES: Record<SectionKey, string> = {
-  user: "text-white",
-  school: "text-emerald-300",
-  group: "text-violet-300",
-  dev: "text-yellow-300",
-};
-
-/** หัวส่วนของเมนู (แบบเดียวกับ "ทางลัดของฉัน" ของเว็บหลัก) viaDev = ผู้ใช้เห็นส่วนนี้เพราะเป็น Dev ติดป้ายสีเทา "Dev" ท้ายหัวส่วน */
+/** หัวส่วนของเมนู (แบบเดียวกับหัวข้อ "ทางลัดของฉัน" ของเว็บหลัก: ขาว ตัวหนา 13px ทุกส่วนสีเดียวกัน ไม่มีสีประจำส่วน) viaDev = ผู้ใช้เห็นส่วนนี้เพราะเป็น Dev ติดป้ายสีเทา "Dev" ท้ายหัวส่วน */
 export function NavSection({ section, viaDev = false, children }: { section: AppSection; viaDev?: boolean; children: ReactNode }) {
   return (
     <section aria-label={section.name} className="flex shrink-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3.5 pb-1.5">
-        <h3 className={cn("truncate text-sm-minus font-semibold", SECTION_TONES[section.key])}>{section.name}</h3>
+        <h3 className="truncate text-sm-minus font-semibold text-white">{section.name}</h3>
         {viaDev ? (
           <span className="shrink-0 rounded-md bg-slate-200 px-1.5 py-0.5 text-3xs leading-none font-medium text-slate-700" title="คุณเห็นเมนูนี้เพราะเป็น Dev">
             Dev
@@ -141,9 +130,9 @@ export function NavMain({ label, items, mobile = false }: { label?: string; item
 /* ---------- รางแบบย่อ ---------- */
 
 /** ปุ่มของรางย่อ (กว้าง 48 กลางราง สูงขั้นต่ำ 46 ไอคอน 22): เหมือนปุ่มของรางในเว็บหลัก */
-const RAIL_BUTTON =
+export const RAIL_BUTTON =
   "relative flex min-h-[46px] w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 data-popup-open:bg-white/10";
-const RAIL_HERE = "bg-white font-semibold text-rail hover:bg-white focus-visible:bg-white data-popup-open:bg-white [&>svg]:text-primary";
+export const RAIL_HERE = "bg-white font-semibold text-rail hover:bg-white focus-visible:bg-white data-popup-open:bg-white [&>svg]:text-primary";
 
 /** เส้นกั้นกลุ่มในรางย่อ */
 export function RailDivider() {
