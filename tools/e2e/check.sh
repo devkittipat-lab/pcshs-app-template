@@ -22,7 +22,7 @@ code() { curl -s -o /dev/null -m 15 -w '%{http_code}' "$@"; }
 echo "1) API และฐานข้อมูล"
 expect_eq "API ตอบ /health" "$(code "$API/health")" "200"
 # เส้นทางที่ต้องเข้าสู่ระบบตอบ 401 (ไม่ใช่ 500) แปลว่า API ทำงานและไม่เปิดข้อมูลให้คนนอก
-for path in /status /status/server /logs /logs/threats /about /examples /settings/sso /system-managers /system-managers/setup /app-managers /menu-grants /examples/schools /auth/me/access; do
+for path in /status /status/server /logs /logs/threats /about /examples /settings/sso /system-managers /system-managers/setup /app-managers /menu-grants /menu/pins /examples/schools /auth/me/access; do
   expect_eq "$path ต้องเข้าสู่ระบบก่อน (401)" "$(code "$API$path")" "401"
 done
 # เส้นทางตรวจการเชื่อมต่อเป็น POST (ส่งคำขอออกไป PCSHS Data Center จริง) ต้องเข้าสู่ระบบก่อนเช่นกัน

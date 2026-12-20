@@ -210,6 +210,9 @@ const MENU_GRANTS = [
 ];
 
 const FIXTURES = {
+  // ทางลัดของเมนู (ดาว): path ตามลำดับที่ปัก (มีหนึ่งรายการที่ไม่มีเมนูนี้จริง ต้องไม่แสดง)
+  "GET /menu/pins": { pinned: ["/dashboard/school/examples", "/dashboard/examples", "/dashboard/settings/server", "/dashboard/removed-page"] },
+  "PUT /menu/pins": { pinned: ["/dashboard/school/examples", "/dashboard/examples", "/dashboard/settings/server", "/dashboard/removed-page"] },
   "GET /menu-grants": { items: MENU_GRANTS },
   "POST /menu-grants/candidates/search": { items: CANDIDATES },
   "GET /app-managers": { items: APP_MANAGERS },

@@ -19,6 +19,7 @@ import { AppSidebar } from "./app-sidebar";
 import { AuthGate } from "./auth-gate";
 import { ConnectionStatusBar, ConnectionStatusProvider } from "./connection-status";
 import { IdleLogout } from "./idle-logout";
+import { MenuPinsProvider } from "./menu-pins";
 import { SystemProvider, useSystem } from "./system-provider";
 import { TopNavbar } from "./top-navbar";
 
@@ -34,16 +35,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <SystemProvider>
               {/* โครงหน้าค่อยๆ ปรากฏหลังตรวจเซสชันและโหลดสิทธิ์เสร็จ จอใหญ่: ทั้งหน้าสูงเท่าจอพอดีและเลื่อนไม่ได้ (overflow-clip) การเลื่อนเกิดในแผ่นเนื้อหาเท่านั้น
                   กันเบราว์เซอร์เลื่อนทั้งหน้าขึ้นตอนโฟกัสช่องกรอกที่อยู่ล่างๆ */}
-              <SidebarProvider className={`${FADE_IN} lg:h-svh lg:overflow-clip`}>
-                <AppSidebar />
-                {/* จอใหญ่: SidebarInset สูงเท่าจอ ชิดแถบข้าง พื้นเทาอมฟ้า แถบบนอยู่บนสุด ใต้แถบเป็นเนื้อหาที่เลื่อนอยู่ในตัวเอง จอมือถือ: แถบบนติดขอบบน เลื่อนทั้งหน้า */}
-                <SidebarInset className="min-w-0 bg-page lg:h-svh">
-                  <TopNavbar>
-                    <DashboardBreadcrumb />
-                  </TopNavbar>
-                  <PageContent>{children}</PageContent>
-                </SidebarInset>
-              </SidebarProvider>
+              <MenuPinsProvider>
+                <SidebarProvider className={`${FADE_IN} lg:h-svh lg:overflow-clip`}>
+                  <AppSidebar />
+                  {/* จอใหญ่: SidebarInset สูงเท่าจอ ชิดแถบข้าง พื้นเทาอมฟ้า แถบบนอยู่บนสุด ใต้แถบเป็นเนื้อหาที่เลื่อนอยู่ในตัวเอง จอมือถือ: แถบบนติดขอบบน เลื่อนทั้งหน้า */}
+                  <SidebarInset className="min-w-0 bg-page lg:h-svh">
+                    <TopNavbar>
+                      <DashboardBreadcrumb />
+                    </TopNavbar>
+                    <PageContent>{children}</PageContent>
+                  </SidebarInset>
+                </SidebarProvider>
+              </MenuPinsProvider>
             </SystemProvider>
           </ConnectionStatusProvider>
         </TooltipProvider>

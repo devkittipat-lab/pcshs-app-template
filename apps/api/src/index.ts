@@ -12,6 +12,7 @@ import { auth_router } from "./modules/auth/auth.routes";
 import { examples_router } from "./modules/examples/examples.routes";
 import { settings_router } from "./modules/settings/settings.routes";
 import { requestLogger } from "./middleware/request-logger";
+import { menu_router } from "./modules/menu/menu.routes";
 import { about_router } from "./modules/about/about.routes";
 import { logs_router } from "./modules/logs/logs.routes";
 import { logs_service } from "./modules/logs/logs.service";
@@ -54,6 +55,8 @@ app.use("/system-managers", system_managers_router);
 app.use("/app-managers", app_managers_router);
 // สิทธิ์การเข้าถึงเมนู: Dev ให้สิทธิ์ของเมนูแก่บทบาท ระดับในแอป หรือรายบุคคล (ต้องอยู่หลัง requestLogger)
 app.use("/menu-grants", menu_grants_router);
+// ทางลัดของเมนู (ดาว) ต่อบัญชี: ของตัวเองเท่านั้น (ต้องอยู่หลัง requestLogger)
+app.use("/menu", menu_router);
 
 // เส้นทางที่ไม่มีอยู่ → ตอบ JSON รูปแบบเดียวกับข้อผิดพลาดอื่น
 app.use((_req, _res, next) => next(new HttpError("route_not_found")));

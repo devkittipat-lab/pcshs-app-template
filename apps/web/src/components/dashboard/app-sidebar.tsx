@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useAccess } from "./access-provider";
 import { MenuBoard, MenuBoardButton, RailBoardButton, useMenuBoardState, useShortcutLabel } from "./menu-board";
 import { NavMain, NavSection, RailDivider, RailMain } from "./nav-main";
+import { PinsHint, PinsSection, RailPins } from "./nav-pins";
 import { SidebarStatus } from "./nav-user";
 import { RailBrand, SidebarBrand } from "./sidebar-brand";
 import { useSystem } from "./system-provider";
@@ -18,7 +19,8 @@ import { ABOUT_ITEM, HOME_ITEM, SECTIONS, visibleNav, type AppSection } from "./
  * เมนูเดียวรวมทุกระบบงานที่ผู้ใช้มีสิทธิ์ จัดเป็นส่วนตามระดับของผู้ใช้ (SECTIONS ใน systems.ts)
  * "เกี่ยวกับ" อยู่ท้ายแถบคู่กับปุ่มสถานะระบบ เหมือนเว็บหลัก (รางย่อ: ท้ายราง ต่อจากส่วน DEV แล้วปุ่มสถานะ) ทุกคนที่เข้าสู่ระบบเห็น
  * ส่วนที่ผู้ใช้ไม่มีเมนูให้เห็นไม่แสดงเลย ส่วนที่มีระบบงานเดียวไม่ต้องมีหัวกลุ่มซ้ำชื่อระบบ
- * (ดาวทางลัด เมนูที่ผู้ใช้จัดเอง ตัวเลขแจ้งเตือน และจำนวนคนออนไลน์ ของเว็บหลักไม่มีใน template นี้ เพราะไม่มีข้อมูลรองรับ)
+ * "ทางลัดของฉัน" (เมนูที่ปักหมุดด้วยดาว ดู menu-pins.tsx) อยู่ใต้ "หน้าแรก" ไม่มีทางลัด = ไม่มีส่วนนี้ แต่มีการ์ดบอกวิธีเพิ่มท้ายรายการ
+ * (เมนูที่ผู้ใช้จัดกลุ่มเอง ตัวเลขแจ้งเตือน และจำนวนคนออนไลน์ ของเว็บหลักไม่มีใน template นี้ เพราะไม่มีข้อมูลรองรับ)
  */
 export function AppSidebar() {
   const { systems } = useSystem();
@@ -44,6 +46,12 @@ export function AppSidebar() {
   const main_sections = sections.filter((entry) => !entry.section.bottom);
   const bottom_sections = sections.filter((entry) => entry.section.bottom);
 
+  /** เปิดกล่อง "เมนูทั้งหมด" ให้กดดาวจัดทางลัด (มือถือปิดแผงเมนูก่อน) */
+  const openBoard = () => {
+    if (isMobile) setOpenMobile(false);
+    set_board_open(true);
+  };
+
   const renderSection = ({ section, groups }: { section: AppSection; groups: (typeof sections)[number]["groups"] }) => (
     <NavSection key={section.key} section={section} viaDev={viaDev(section.resource)}>
       {groups.map((group) => (
@@ -63,6 +71,7 @@ export function AppSidebar() {
               <RailBrand />
               <RailBoardButton open={board_open} shortcut_label={shortcut_label} onClick={toggleBoard} />
               <RailMain items={[HOME_ITEM]} />
+              <RailPins />
               {main_sections.map((entry) => (
                 <div key={entry.section.key} role="group" aria-label={entry.section.name} className="flex w-full shrink-0 flex-col items-center gap-1">
                   <RailDivider />
@@ -96,7 +105,9 @@ export function AppSidebar() {
                 )}
               >
                 <NavMain items={[HOME_ITEM]} mobile={isMobile} />
+                <PinsSection mobile={isMobile} onManage={openBoard} />
                 {main_sections.map(renderSection)}
+                <PinsHint onManage={openBoard} />
                 {/* ส่วนที่ bottom: true ชิดขอบล่างของแถบ (mt-auto) เมนูยาวเกินจอก็ยังเลื่อนถึง */}
                 <div className="mt-auto flex shrink-0 flex-col pt-2">
                   {bottom_sections.length > 0 ? <div role="separator" className="mx-3 mt-0.5 mb-1.5 h-px shrink-0 bg-white/12" /> : null}

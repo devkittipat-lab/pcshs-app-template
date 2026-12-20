@@ -57,36 +57,37 @@ export function NavSection({ section, viaDev = false, children }: { section: App
 }
 
 /** ขนาดและสีของแถวเมนู: here = หน้าที่เปิดอยู่ (แผ่นขาว) · sub = เมนูย่อยใต้กลุ่ม ตัวเล็กและจางกว่าหนึ่งขั้น · mobile = แถวสูง 44 */
-function rowClasses({ here, sub, mobile }: { here: boolean; sub?: boolean; mobile: boolean }) {
+function rowClasses({ here, sub, mobile, soft }: { here: boolean; sub?: boolean; mobile: boolean; soft?: boolean }) {
   return cn(
     "flex w-full min-w-0 shrink-0 items-center gap-3 rounded-lg py-1.5 pr-2 pl-3 text-left leading-[1.4] outline-none focus-visible:ring-2 focus-visible:ring-white/70",
     sub ? "text-sm-minus" : "text-sm",
     mobile ? "min-h-11" : sub ? "min-h-[34px]" : "min-h-9",
-    here ? "bg-white font-semibold text-rail focus-visible:ring-primary/60" : sub ? "text-white/78 hover:bg-white/[0.08] hover:text-white" : "text-white hover:bg-white/[0.08]",
+    here && soft ? "bg-white/[0.14] font-semibold text-white" : here ? "bg-white font-semibold text-rail focus-visible:ring-primary/60" : sub ? "text-white/78 hover:bg-white/[0.08] hover:text-white" : "text-white hover:bg-white/[0.08]",
   );
 }
 
-function rowIconClasses({ here, sub }: { here: boolean; sub?: boolean }) {
-  return cn("shrink-0", sub ? "size-[17px]" : "size-[18px]", here ? "text-primary" : sub ? "text-white/60" : "text-white/78");
+function rowIconClasses({ here, sub, soft }: { here: boolean; sub?: boolean; soft?: boolean }) {
+  return cn("shrink-0", sub ? "size-[17px]" : "size-[18px]", here && soft ? "text-white" : here ? "text-primary" : sub ? "text-white/60" : "text-white/78");
 }
 
-function NavRow({ href, title, icon: Icon, here, mobile, sub }: { href: string; title: string; icon?: AppIcon; here: boolean; mobile: boolean; sub?: boolean }) {
+function NavRow({ href, title, icon: Icon, here, mobile, sub, soft }: { href: string; title: string; icon?: AppIcon; here: boolean; mobile: boolean; sub?: boolean; soft?: boolean }) {
   return (
     <Link
       href={href}
       aria-current={here ? "page" : undefined}
       // ชื่อยาวถูกตัดด้วย … ชี้แล้วเห็นชื่อเต็ม
       title={title}
-      className={rowClasses({ here, sub, mobile })}
+      className={rowClasses({ here, sub, mobile, soft })}
     >
-      {Icon ? <Icon className={rowIconClasses({ here, sub })} aria-hidden="true" /> : null}
+      {Icon ? <Icon className={rowIconClasses({ here, sub, soft })} aria-hidden="true" /> : null}
       <span className="min-w-0 flex-1 truncate">{title}</span>
     </Link>
   );
 }
 
 /** กลุ่มเมนูหนึ่งกลุ่มในแถบกางเต็ม: label = หัวกลุ่ม (ชื่อระบบงาน) ไม่ระบุ = ไม่มีหัวกลุ่ม */
-export function NavMain({ label, items, mobile = false }: { label?: string; items: ReadonlyArray<NavItem>; mobile?: boolean }) {
+/** soft = หน้าที่เปิดอยู่เน้นเบาๆ (ใช้กับ "ทางลัดของฉัน" ที่เมนูเดียวกันอยู่ในส่วนของมันด้วย จะได้ไม่มีแผ่นขาวสองแผ่นพร้อมกัน) */
+export function NavMain({ label, items, mobile = false, soft = false }: { label?: string; items: ReadonlyArray<NavItem>; mobile?: boolean; soft?: boolean }) {
   const pathname = usePathname();
   return (
     <div className="flex shrink-0 flex-col">
@@ -112,7 +113,7 @@ export function NavMain({ label, items, mobile = false }: { label?: string; item
           );
         }
 
-        if (item.href) return <NavRow key={item.title} href={item.href} title={item.title} icon={item.icon} here={pathname === item.href} mobile={mobile} />;
+        if (item.href) return <NavRow key={item.title} href={item.href} title={item.title} icon={item.icon} here={pathname === item.href} mobile={mobile} soft={soft} />;
 
         // ยังไม่มีหน้ารองรับ: กดไม่ได้ ติดป้ายเร็วๆ นี้
         return (
@@ -134,6 +135,9 @@ export const RAIL_BUTTON =
   "relative flex min-h-[46px] w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 data-popup-open:bg-white/10";
 export const RAIL_HERE = "bg-white font-semibold text-rail hover:bg-white focus-visible:bg-white data-popup-open:bg-white [&>svg]:text-primary";
 
+/** หน้าที่เปิดอยู่แบบเน้นเบา (ทางลัดในราง) */
+export const RAIL_HERE_SOFT = "bg-white/[0.14] font-semibold hover:bg-white/[0.14]";
+
 /** เส้นกั้นกลุ่มในรางย่อ */
 export function RailDivider() {
   return <span aria-hidden="true" className="my-[5px] h-px w-[34px] shrink-0 bg-white/16" />;
@@ -149,7 +153,7 @@ function RailIcon({ icon: Icon, label }: { icon: AppIcon; label: string }) {
 }
 
 /** กลุ่มเมนูหนึ่งกลุ่มในรางย่อ: ลิงก์ = ปุ่มไอคอนมี Tooltip · มีเมนูย่อย = ชี้หรือกดเพื่อเปิดรายการออกทางขวา */
-export function RailMain({ items }: { items: ReadonlyArray<NavItem> }) {
+export function RailMain({ items, soft = false }: { items: ReadonlyArray<NavItem>; soft?: boolean }) {
   const pathname = usePathname();
   return (
     <>
@@ -179,7 +183,7 @@ export function RailMain({ items }: { items: ReadonlyArray<NavItem> }) {
         return (
           <Tooltip key={item.title}>
             {item.href ? (
-              <TooltipTrigger render={<Link href={item.href} aria-current={here ? "page" : undefined} className={cn(RAIL_BUTTON, here && RAIL_HERE)} />}>
+              <TooltipTrigger render={<Link href={item.href} aria-current={here ? "page" : undefined} className={cn(RAIL_BUTTON, here && (soft ? RAIL_HERE_SOFT : RAIL_HERE))} />}>
                 <RailIcon icon={item.icon} label={item.title} />
               </TooltipTrigger>
             ) : (

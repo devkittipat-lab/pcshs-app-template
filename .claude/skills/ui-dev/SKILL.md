@@ -90,3 +90,4 @@ Report honestly: which pages, which sizes, what you saw, what you fixed, what yo
 - Every page starts with `PageHeader` (white card, Bold Duotone icon).
 - Shots at more sizes: `SHOTS_SIZES="laptop:1100x800,tablet:900x1000"`. Open the mobile sheet with `SHOTS_DO='document.querySelector("[data-slot=sidebar-trigger]").click()'`.
 - Section headings in the sidebar are all white (no per-section colours). "เกี่ยวกับ" sits in the sidebar footer beside the status button. "เมนูทั้งหมด" (`dashboard/menu-board.tsx`, ⌘K / Ctrl K) lists every menu the user can see from `systems.ts`; new menus appear there automatically.
+- Menu shortcuts (stars): `PageHeader` shows a star for any page that is a menu in `systems.ts`; pinned menus appear under "ทางลัดของฉัน". State lives in `dashboard/menu-pins.tsx` (server-side, `GET`/`PUT /menu/pins`, max `MAX_MENU_PINS`). New menus need no extra work.

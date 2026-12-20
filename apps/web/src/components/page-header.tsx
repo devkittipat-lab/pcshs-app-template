@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageStar } from "@/components/dashboard/pin-star";
 import type { AppIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -6,6 +7,7 @@ import { cn } from "@/lib/utils";
  * หัวหน้าแบบมาตรฐานของหน้าในระบบงาน (ตรงกับเว็บหลัก):
  * แถบการ์ดขาวมุม 18 ซ้ายเป็นกล่องไอคอน 52px มุม 14 พื้นฟ้าอ่อนมีเส้นในจางๆ ไอคอน Bold Duotone 28px (มีมิติกว่าไอคอนเส้น)
  * ชื่อหน้าตัวหนา และคำอธิบายบรรทัดเดียว ขวาเป็นปุ่มของหน้า (size="lg" สูง 40 เท่าช่องเลือก)
+ * ข้างชื่อหน้ามีปุ่มดาว "ทางลัด" (PageStar) ขึ้นเองเมื่อหน้านั้นเป็นเมนูที่ผู้ใช้เห็น
  * meta = ของเล็กท้ายคำอธิบาย เช่น จำนวนรายการ (แสดงเป็นป้ายพื้นเทาอ่อน)
  * ไอคอนต้องเป็นแบบสองสไตล์ (withActive ใน components/ui/icons.tsx) กล่องไอคอนมี data-active จึงแสดง Bold Duotone เอง
  * ไอคอนเส้นเดี่ยวจะยังเป็นเส้น: ไอคอนใหม่ที่จะใช้ที่หัวหน้าต้องเพิ่มคู่ Bold Duotone ในไฟล์นั้นก่อน
@@ -37,7 +39,10 @@ export function PageHeader({
           <Icon className="size-6 sm:size-7" />
         </span>
         <div className="grid min-w-0 gap-0.5">
-          <h1 className="min-w-0 font-display text-lg/[1.625rem] font-semibold tracking-tight sm:text-xl/7">{title}</h1>
+          <div className="flex min-w-0 items-center gap-1">
+            <h1 className="min-w-0 font-display text-lg/[1.625rem] font-semibold tracking-tight sm:text-xl/7">{title}</h1>
+            <PageStar className="-my-2" />
+          </div>
           {description || meta ? (
             <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
               {description ? <span className="min-w-0">{description}</span> : null}

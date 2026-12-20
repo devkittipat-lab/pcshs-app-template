@@ -95,6 +95,7 @@ import { UploadMinimalisticIcon as UploadMinimalisticLinear } from "@solar-icons
 import { UploadMinimalisticIcon as UploadMinimalisticBoldDuotone } from "@solar-icons/react/bold-duotone/upload-minimalistic";
 import { CopyIcon as CopyLinear } from "@solar-icons/react/linear/copy";
 import { StarIcon as StarLinear } from "@solar-icons/react/linear/star";
+import { StarIcon as StarBoldDuotone } from "@solar-icons/react/bold-duotone/star";
 import { GalleryIcon as GalleryLinear } from "@solar-icons/react/linear/gallery";
 import { FileTextIcon as FileTextLinear } from "@solar-icons/react/linear/file-text";
 import { FolderOpenIcon as FolderOpenLinear } from "@solar-icons/react/linear/folder-open";
@@ -221,6 +222,8 @@ export const Download: AppIcon = DownloadMinimalisticLinear;
 export const Upload: AppIcon = withActive(UploadMinimalisticLinear, UploadMinimalisticBoldDuotone);
 export const Copy: AppIcon = CopyLinear;
 export const Star: AppIcon = StarLinear;
+/** ดาวทึบสองชั้น: เมนูนี้เป็นทางลัดแล้ว (ดาวในเมนูทั้งหมด และที่หัวหน้า) */
+export const StarFilled: AppIcon = StarBoldDuotone;
 /** ปุ่ม "รูป" ในแถบพิมพ์ของแชท */
 export const ImageIcon: AppIcon = GalleryLinear;
 export const FileText: AppIcon = FileTextLinear;
