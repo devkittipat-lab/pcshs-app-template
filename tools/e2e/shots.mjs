@@ -20,10 +20,20 @@ const PORT = 9333;
 const OUT = "tools/e2e/.out/shots";
 // เพิ่มหน้าใหม่ที่นี่
 const PAGES = ["/login", "/dashboard", "/dashboard/examples", "/dashboard/school/examples", "/dashboard/group/examples", "/dashboard/account", "/dashboard/about", "/dashboard/settings/sso", "/dashboard/settings/server", "/dashboard/settings/server?tab=security", "/dashboard/settings/managers", "/dashboard/settings/menu-access", "/dashboard/components"];
-const VIEWPORTS = {
+const DEFAULT_VIEWPORTS = {
   desktop: { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
   mobile: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
 };
+// SHOTS_SIZES = ขนาดจออื่นแทนค่าเริ่มต้น รูปแบบ ชื่อ:กว้างxสูง คั่นด้วยจุลภาค เช่น SHOTS_SIZES="laptop:1100x800,tablet:900x1000" (กว้างน้อยกว่า 600 นับเป็นมือถือ) ใช้ตรวจจุดตัดของ sidebar (lg = 1024px)
+const VIEWPORTS = process.env.SHOTS_SIZES
+  ? Object.fromEntries(
+      process.env.SHOTS_SIZES.split(",").map((item) => {
+        const [name, size] = item.split(":");
+        const [width, height] = size.split("x").map(Number);
+        return [name, { width, height, deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 }];
+      }),
+    )
+  : DEFAULT_VIEWPORTS;
 
 // ---- ข้อมูลตัวอย่าง (สมมติทั้งหมด) รูปตามชนิดใน packages/shared ----
 const NOW = "2026-12-03T09:30:00.000Z";

@@ -25,12 +25,26 @@ import {
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "@/components/ui/icons"
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state"
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
-// แผงเมนูบนมือถือ: แคบกว่าค่าเดิมของ shadcn (18rem) ให้เห็นหน้าเดิมด้านหลังมากขึ้น กว้าง 64% ของจอ (ไม่เกิน 20rem) (คลาสความกว้างต้องขึ้นต้นด้วย data-[side=…] ไม่งั้นแพ้ w-3/4 ของ Sheet)
-const SIDEBAR_WIDTH_MOBILE = "min(20rem, 64vw)"
-const SIDEBAR_WIDTH_ICON = "3rem"
+// ชื่อใหม่ (ตรงกับเว็บหลัก: เดิม sidebar_state เขียนอย่างเดียว ไม่เคยอ่าน) ทุกเครื่องจึงเริ่มที่ค่าเริ่มต้นใหม่ = ย่อ
+const SIDEBAR_COOKIE_NAME = "sidebar_open"
+const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+
+/** ค่าที่ผู้ใช้เลือกไว้ครั้งก่อนบนเครื่องนี้ (กดปุ่มย่อ/ขยาย) ไม่เคยเลือก = null ใช้ค่าเริ่มต้น */
+function readStoredOpen(): boolean | null {
+  if (typeof document === "undefined") return null
+  const match = document.cookie.split("; ").find((part) => part.startsWith(`${SIDEBAR_COOKIE_NAME}=`))
+  if (!match) return null
+  return match.slice(SIDEBAR_COOKIE_NAME.length + 1) === "true"
+}
+// sidebar (แถบเดียวพื้นน้ำเงินเข้ม ดู dashboard/app-sidebar.tsx เหมือนเว็บหลัก): กางเต็ม 264px · ย่อเป็นรางไอคอน 64px
+export const SIDEBAR_WIDTH_PX = 264
+export const SIDEBAR_WIDTH_ICON_PX = 64
+const SIDEBAR_WIDTH = `${SIDEBAR_WIDTH_PX / 16}rem`
+// แผงเลื่อนบนมือถือ 312px (จอแคบมากไม่เกิน 86% ของจอ) (คลาสความกว้างต้องขึ้นต้นด้วย data-[side=…] ไม่งั้นแพ้ w-3/4 ของ Sheet)
+const SIDEBAR_WIDTH_MOBILE = "min(19.5rem, 86vw)"
+const SIDEBAR_WIDTH_ICON = `${SIDEBAR_WIDTH_ICON_PX / 16}rem`
+// จอแคบกว่านี้ sidebar เป็นแผงเลื่อน (Sheet) คลาส lg: ในไฟล์นี้ dashboard-shell.tsx และ top-navbar.tsx ต้องตรงกับค่านี้
+export const SIDEBAR_BREAKPOINT = 1024
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
 type SidebarContextProps = {
@@ -55,7 +69,8 @@ function useSidebar() {
 }
 
 function SidebarProvider({
-  defaultOpen = true,
+  // ค่าเริ่มต้น: แถบข้างย่อเป็นรางไอคอน (ตรงกับเว็บหลัก) กดขยายแล้วจำไว้ต่อเครื่อง
+  defaultOpen = false,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -67,12 +82,12 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  const isMobile = useIsMobile(SIDEBAR_BREAKPOINT)
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen)
+  const [_open, _setOpen] = React.useState(() => readStoredOpen() ?? defaultOpen)
   const open = openProp ?? _open
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -216,7 +231,7 @@ function Sidebar({
 
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group peer hidden text-sidebar-foreground lg:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
@@ -227,7 +242,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -239,7 +254,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] lg:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -316,7 +331,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "relative flex w-full flex-1 flex-col bg-background lg:peer-data-[variant=inset]:m-2 lg:peer-data-[variant=inset]:ml-0 lg:peer-data-[variant=inset]:rounded-xl lg:peer-data-[variant=inset]:shadow-sm lg:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className
       )}
       {...props}
@@ -433,7 +448,7 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -573,9 +588,9 @@ function SidebarMenuAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
           showOnHover &&
-            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
+            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 lg:opacity-0",
           className
         ),
       },

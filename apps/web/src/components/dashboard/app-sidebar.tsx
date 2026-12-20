@@ -1,64 +1,107 @@
 "use client";
 
-import { Sparkle } from "@/components/dashboard/sparkle";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail, useSidebar } from "@/components/ui/sidebar";
+import { Sidebar, SidebarRail, useSidebar } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import { useAccess } from "./access-provider";
-import { NavMain, NavSection } from "./nav-main";
-import { SidebarVersion } from "./nav-user";
-import { SidebarBrand } from "./sidebar-brand";
+import { NavMain, NavSection, RailDivider, RailMain } from "./nav-main";
+import { SidebarStatus } from "./nav-user";
+import { RailBrand, SidebarBrand } from "./sidebar-brand";
 import { useSystem } from "./system-provider";
 import { ABOUT_ITEM, HOME_ITEM, SECTIONS, visibleNav, type AppSection } from "./systems";
 
 /**
- * แถบเมนูด้านข้างของหน้าหลังเข้าสู่ระบบ (โครงแบบ A: sidebar สีน้ำเงินลอยข้างแผ่นเนื้อหา ใช้ Sidebar variant inset ของ shadcn)
- * เมนูเดียวรวมทุกระบบงานที่ผู้ใช้มีสิทธิ์ จัดเป็นส่วนตามระดับของผู้ใช้ (SECTIONS ใน systems.ts):
- * หน้าแรก > ผู้ใช้งานทั่วไป > ผู้จัดการโรงเรียน > ผู้จัดการกลุ่ม > (ชิดขอบล่าง) "เกี่ยวกับ" แล้วเส้นกั้นและส่วน DEV
+ * แถบเมนูด้านข้างของหน้าหลังเข้าสู่ระบบ: หน้าตาและพฤติกรรมตรงกับเว็บหลัก (แถบเดียวพื้นน้ำเงินเข้มทึบ --rail เต็มความสูง)
+ *   กางเต็ม 264px: หัว (ตรา ชื่อแอป) › หน้าแรก › แต่ละส่วนของเมนู › (ชิดขอบล่าง) "เกี่ยวกับ" แล้วส่วน DEV › สถานะระบบ
+ *   ย่อ = รางไอคอน 64px (ค่าเริ่มต้นของผู้ใช้ใหม่ กดขยายแล้วจำไว้ต่อเครื่อง) ชี้ไอคอนเห็นชื่อ กลุ่มที่มีเมนูย่อยชี้แล้วเปิดรายการออกทางขวา
+ *   จอแคบกว่า lg (1024px) เป็นแผงเลื่อนจากซ้าย แถวสูง 44 กดลิงก์แล้วแผงปิด
+ * เมนูเดียวรวมทุกระบบงานที่ผู้ใช้มีสิทธิ์ จัดเป็นส่วนตามระดับของผู้ใช้ (SECTIONS ใน systems.ts)
  * "เกี่ยวกับ" อยู่ชิดล่างเหนือเส้นกั้นของส่วน DEV (เจ้าของโปรเจกต์กำหนด 2026-12-04) ผู้ที่ไม่เห็นส่วน DEV จะเห็นเป็นรายการล่างสุด
  * ส่วนที่ผู้ใช้ไม่มีเมนูให้เห็นไม่แสดงเลย ส่วนที่มีระบบงานเดียวไม่ต้องมีหัวกลุ่มซ้ำชื่อระบบ
+ * (ดาวทางลัด เมนูที่ผู้ใช้จัดเอง แจ้งเตือน ของเว็บหลักไม่มีใน template นี้ เพราะไม่มีข้อมูลรองรับ)
  */
 export function AppSidebar() {
   const { systems } = useSystem();
   const { can, viaDev } = useAccess();
-  const { isMobile } = useSidebar();
+  const { isMobile, state, setOpenMobile } = useSidebar();
+  const collapsed = !isMobile && state === "collapsed";
 
-  const renderSection = (section: AppSection) => {
-    const groups = systems
+  /** ส่วนของเมนูที่ผู้ใช้เห็นจริง (ส่วนที่ไม่มีเมนูให้เห็นไม่อยู่ในรายการ) */
+  const sections = SECTIONS.map((section) => ({
+    section,
+    groups: systems
       .filter((system) => system.section === section.key)
       .map((system) => ({ key: system.key, name: system.name, nav: visibleNav(system.nav, can) }))
-      .filter((group) => group.nav.length > 0);
-    if (groups.length === 0) return null;
-    return (
-      <NavSection key={section.key} section={section} viaDev={viaDev(section.resource)}>
-        {groups.map((group) => (
-          // ส่วนมีระบบงานเดียวไม่ต้องมีหัวกลุ่มซ้ำชื่อระบบ
-          <NavMain key={group.key} label={groups.length > 1 ? group.name : undefined} items={group.nav} />
-        ))}
-      </NavSection>
-    );
-  };
+      .filter((group) => group.nav.length > 0),
+  })).filter((entry) => entry.groups.length > 0);
+  const main_sections = sections.filter((entry) => !entry.section.bottom);
+  const bottom_sections = sections.filter((entry) => entry.section.bottom);
+
+  const renderSection = ({ section, groups }: { section: AppSection; groups: (typeof sections)[number]["groups"] }) => (
+    <NavSection key={section.key} section={section} viaDev={viaDev(section.resource)}>
+      {groups.map((group) => (
+        // ส่วนมีระบบงานเดียวไม่ต้องมีหัวกลุ่มซ้ำชื่อระบบ
+        <NavMain key={group.key} label={groups.length > 1 ? group.name : undefined} items={group.nav} mobile={isMobile} />
+      ))}
+    </NavSection>
+  );
 
   return (
-    // จอใหญ่: พื้นหลัง (ไล่สี + จุดระยิบระยับ) อยู่ที่ชั้นหลังสุดของโครงหน้า (dashboard-shell.tsx) ตัว sidebar จึงโปร่งใส
-    // จอมือถือ: แผงเลื่อนมีพื้นหลังไล่สีจาก globals.css และวาดจุดระยิบระยับในแผงเอง
-    <Sidebar variant="inset" collapsible="icon" className="[&>[data-slot=sidebar-inner]]:relative [&>[data-slot=sidebar-inner]]:bg-transparent">
-      {isMobile ? <Sparkle className="block" still /> : null}
-      <SidebarHeader className="relative z-1">
-        <SidebarBrand />
-      </SidebarHeader>
-      <SidebarContent className="relative z-1 gap-0">
-        <NavMain items={[HOME_ITEM]} />
-        {SECTIONS.filter((section) => !section.bottom).map(renderSection)}
-        {/* ส่วนที่ bottom: true ชิดขอบล่างของแถบ (mt-auto) เมนูยาวเกินจอก็ยังเลื่อนถึง */}
-        <div className="mt-auto pt-2">
-          {/* "เกี่ยวกับ" อยู่เหนือเส้นกั้นของส่วน DEV ทุกคนที่เข้าสู่ระบบเห็น */}
-          <NavMain items={[ABOUT_ITEM]} />
-          {SECTIONS.filter((section) => section.bottom).map(renderSection)}
-        </div>
-      </SidebarContent>
-      <SidebarFooter className="relative z-1">
-        <SidebarVersion />
-      </SidebarFooter>
-      <SidebarRail />
+    <Sidebar collapsible="icon" className="z-30 group-data-[side=left]:border-r-0">
+      {/* ตัดส่วนเกินระหว่างความกว้างของแถบเลื่อนตอนย่อ/ขยาย (รายการกางเต็มกว้างคงที่ 264px จึงไม่ถูกบีบระหว่างทาง) */}
+      <div className="flex h-full min-h-0 w-full overflow-hidden bg-rail">
+        {collapsed ? (
+          <div className="flex h-full w-full flex-col items-center gap-1 overflow-y-auto bg-rail pt-3.5 pb-3 text-rail-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <RailBrand />
+            <RailMain items={[HOME_ITEM]} />
+            {main_sections.map((entry) => (
+              <div key={entry.section.key} role="group" aria-label={entry.section.name} className="flex w-full shrink-0 flex-col items-center gap-1">
+                <RailDivider />
+                {entry.groups.map((group) => (
+                  <RailMain key={group.key} items={group.nav} />
+                ))}
+              </div>
+            ))}
+            <span aria-hidden="true" className="min-h-2 flex-1" />
+            <RailDivider />
+            <RailMain items={[ABOUT_ITEM]} />
+            {bottom_sections.map((entry) => (
+              <div key={entry.section.key} role="group" aria-label={entry.section.name} className="flex w-full shrink-0 flex-col items-center gap-1">
+                <RailDivider />
+                {entry.groups.map((group) => (
+                  <RailMain key={group.key} items={group.nav} />
+                ))}
+              </div>
+            ))}
+            <RailDivider />
+            <SidebarStatus collapsed />
+          </div>
+        ) : (
+          <div className={cn("flex h-full min-h-0 flex-col bg-rail text-rail-foreground", isMobile ? "w-full" : "w-(--sidebar-width) shrink-0")}>
+            <SidebarBrand onClose={isMobile ? () => setOpenMobile(false) : undefined} />
+            <nav
+              aria-label="เมนูหลัก"
+              className={cn(
+                "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-0.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                isMobile && "[mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]",
+              )}
+            >
+              <NavMain items={[HOME_ITEM]} mobile={isMobile} />
+              {main_sections.map(renderSection)}
+              {/* ส่วนที่ bottom: true ชิดขอบล่างของแถบ (mt-auto) เมนูยาวเกินจอก็ยังเลื่อนถึง */}
+              <div className="mt-auto flex shrink-0 flex-col pt-2">
+                {/* "เกี่ยวกับ" อยู่เหนือเส้นกั้นของส่วน DEV ทุกคนที่เข้าสู่ระบบเห็น */}
+                <NavMain items={[ABOUT_ITEM]} mobile={isMobile} />
+                {bottom_sections.length > 0 ? <div role="separator" className="mx-3 mt-2.5 h-px shrink-0 bg-white/12" /> : null}
+                {bottom_sections.map(renderSection)}
+              </div>
+            </nav>
+            <footer className={cn("flex shrink-0 items-center border-t border-white/12 px-3", isMobile ? "h-14" : "h-[52px]")}>
+              <SidebarStatus />
+            </footer>
+          </div>
+        )}
+      </div>
+      {isMobile ? null : <SidebarRail />}
     </Sidebar>
   );
 }

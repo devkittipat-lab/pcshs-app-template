@@ -83,3 +83,9 @@ Checklist: empty gaps/overtall cards (unknown-count lists: `grid-cols-[repeat(au
 ## Wrap up
 
 Report honestly: which pages, which sizes, what you saw, what you fixed, what you did not view. If UI behavior changed, update "สถานะปัจจุบัน" in `docs/conventions/12-ui.md` 12.3.
+
+## Sidebar and page header (same as the main site)
+
+- Sidebar is a solid `--rail` strip: 264px open, 64px icon rail (default for new users), mobile sheet below `lg`. Add a menu in `components/dashboard/systems.ts` only, with a `withActive` icon; do not edit `nav-main.tsx`.
+- Every page starts with `PageHeader` (white card, Bold Duotone icon).
+- Shots at more sizes: `SHOTS_SIZES="laptop:1100x800,tablet:900x1000"`. Open the mobile sheet with `SHOTS_DO='document.querySelector("[data-slot=sidebar-trigger]").click()'`.

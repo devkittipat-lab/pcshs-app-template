@@ -9,7 +9,7 @@ import { fetchSystemStatus } from "@/lib/status-client";
 /**
  * สถานะการเชื่อมต่อของแอป (GET /status): บริการเข้าสู่ระบบของระบบกลาง PCSHS Data Center และข้อมูลของระบบงานนี้ (ฐานข้อมูล)
  * ตอนเข้าหน้าเว็บ แถบเล็กเลื่อนลงมาจากขอบบน (ConnectionStatusBar) บอกผลแล้วเลื่อนกลับ
- * จากนั้นสถานะย้ายไปแสดงท้าย sidebar เหนือเลขเวอร์ชัน (SidebarConnectionStatus) ตรวจซ้ำเป็นระยะ ถ้าสถานะเปลี่ยน แถบบนเลื่อนลงมาบอกอีกครั้ง
+ * จากนั้นสถานะย่อแสดงท้าย sidebar (จุดสี + "ระบบปกติ" ดู useConnectionSummary กดแล้วกางรายละเอียดด้วย ConnectionStatusList ที่ nav-user.tsx) ตรวจซ้ำเป็นระยะ ถ้าสถานะเปลี่ยน แถบบนเลื่อนลงมาบอกอีกครั้ง
  */
 
 /** ok = ใช้ได้ · down = ขัดข้อง · checking = กำลังตรวจครั้งแรก · unknown = ถาม API ไม่ได้ จึงไม่รู้ */
@@ -84,20 +84,9 @@ function useConnection(): ConnectionContextValue {
 
 const STATE_TEXT: Record<ItemState, string> = { ok: "เชื่อมต่อแล้ว", down: "ขัดข้อง", checking: "กำลังตรวจ", unknown: "ไม่ทราบสถานะ" };
 
-/** จุดสีบอกสถานะ (มีข้อความกำกับเสมอ ไม่ใช้สีอย่างเดียว) on_dark = วางบนพื้นน้ำเงินเข้มของ sidebar */
-function StateDot({ state, on_dark = false }: { state: ItemState; on_dark?: boolean }) {
-  const color =
-    state === "ok"
-      ? on_dark
-        ? "bg-green-400"
-        : "bg-success-bright"
-      : state === "down"
-        ? on_dark
-          ? "bg-red-400"
-          : "bg-destructive"
-        : on_dark
-          ? "bg-white/50"
-          : "bg-muted-foreground/50";
+/** จุดสีบอกสถานะ (มีข้อความกำกับเสมอ ไม่ใช้สีอย่างเดียว) */
+function StateDot({ state }: { state: ItemState }) {
+  const color = state === "ok" ? "bg-success-bright" : state === "down" ? "bg-destructive" : "bg-muted-foreground/50";
   return (
     <span className="relative flex size-2 shrink-0">
       <span className={cn("relative size-2 rounded-full", color, state === "checking" && "animate-pulse")} />
@@ -168,27 +157,14 @@ export function ConnectionStatusBar() {
   );
 }
 
-/** สถานะการเชื่อมต่อท้าย sidebar เหนือเลขเวอร์ชัน: ค่อยๆ ปรากฏหลังแถบบนเลื่อนกลับ ก่อนหน้านั้นแสดงข้อความ fallback */
-export function SidebarConnectionStatus({ fallback }: { fallback: ReactNode }) {
-  const { connection, bar_visible } = useConnection();
-  if (bar_visible || connection.central === "checking") return <span className="truncate text-xs text-sidebar-foreground/75">{fallback}</span>;
+export type ConnectionSummary = { state: ItemState; label: string };
 
-  const items: Array<{ name: string; label: string; state: ItemState }> = [
-    { name: CENTRAL_NAME, label: "Core", state: connection.central },
-    { name: DATA_NAME, label: "ข้อมูล", state: connection.data },
-  ];
-  return (
-    <span className="flex animate-[fade-in_0.5s_ease_both] items-center gap-2.5 pl-0.5 text-xs whitespace-nowrap text-sidebar-foreground/85">
-      {items.map((item) => (
-        <span key={item.name} className="flex items-center gap-1.5" title={`${item.name}: ${STATE_TEXT[item.state]}`}>
-          <StateDot state={item.state} on_dark />
-          <span className={item.state === "down" ? "font-medium text-red-200" : undefined}>
-            {item.label}
-            <span className="sr-only"> {STATE_TEXT[item.state]}</span>
-            {item.state === "down" ? " ขัดข้อง" : null}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
+/** สถานะรวมของสองรายการ (ใช้ท้าย sidebar แบบย่อ: จุดสี + ข้อความ) ขัดข้องอย่างใดอย่างหนึ่ง = ระบบขัดข้อง */
+export function useConnectionSummary(): ConnectionSummary {
+  const { connection } = useConnection();
+  const states = [connection.central, connection.data];
+  if (states.includes("down")) return { state: "down", label: "ระบบขัดข้อง" };
+  if (states.includes("checking")) return { state: "checking", label: "กำลังตรวจระบบ" };
+  if (states.every((state) => state === "ok")) return { state: "ok", label: "ระบบปกติ" };
+  return { state: "unknown", label: "ไม่ทราบสถานะระบบ" };
 }

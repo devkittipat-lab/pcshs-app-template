@@ -175,6 +175,10 @@ html {
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
+    --color-rail: var(--rail);
+    --color-rail-up: var(--rail-up);
+    --color-rail-soft: var(--rail-soft);
+    --color-rail-foreground: var(--rail-foreground);
     --color-success: var(--success);
     --color-success-bright: var(--success-bright);
     --color-warning: var(--warning);
@@ -306,20 +310,23 @@ html {
     --chart-4: #f43f5e;
     --chart-5: #8b5cf6;
     --radius: 0.625rem;
-    /* แถบเมนูด้านข้าง (shadcn Sidebar) ใช้สีของธีม แทนค่าเทาตายตัวของ shadcn */
-    /* Sidebar: น้ำเงินเข้มของตรา จภ ตัวอักษรขาว เมนูที่เปิดอยู่เป็นแผ่นขาวตัวอักษรสีหลัก (ดู nav-main.tsx) */
-    --sidebar: color-mix(in oklab, var(--theme-brand) 78%, #050b1f);
-    --sidebar-foreground: color-mix(in oklab, #fff 86%, var(--theme-brand));
-    --sidebar-primary: #fff;
-    --sidebar-primary-foreground: var(--theme-brand);
-    --sidebar-accent: color-mix(in oklab, #fff 13%, transparent);
-    --sidebar-accent-foreground: #fff;
-    --sidebar-border: color-mix(in oklab, #fff 16%, transparent);
-    --sidebar-ring: color-mix(in oklab, #fff 60%, transparent);
-    /* พื้นหลังของ sidebar: แบบเดียวกับแผงแบรนด์หน้า login สว่างด้านบน ไล่ลงไปน้ำเงินเข้มเกือบดำด้านล่าง (จุดระยิบระยับวาดทับด้วย <Sparkle />) */
-    --sidebar-graphic:
-        radial-gradient(520px 380px at 0% 0%, rgba(255, 255, 255, 0.16), transparent 62%),
-        linear-gradient(to bottom, var(--color-panel-top) 0%, var(--color-panel-mid) 34%, var(--color-panel-bottom) 78%, var(--color-brand-night) 100%);
+    /* แถบเมนูด้านข้าง (ตรงกับเว็บหลัก): แถบเดียวพื้นน้ำเงินเข้มทึบ (--rail) ตัวหนังสือขาว ดู components/dashboard/app-sidebar.tsx
+       แถวที่เป็นหน้าปัจจุบัน = แผ่นขาวตัวหนังสือสีเดียวกับราง ไอคอนสีหลัก (Bold Duotone) · --rail-up = สว่างกว่าพื้นหนึ่งขั้น · --rail-soft = พื้นการ์ดในราง
+       ค่า --sidebar-* ด้านล่างเป็นของชิ้นส่วนพื้นสว่างของชุด shadcn (ราง/แผ่นเมนูไม่ใช้) */
+    --rail: color-mix(in oklab, var(--theme-brand) 50%, black);
+    --rail-up: color-mix(in oklab, var(--rail) 84%, white);
+    --rail-soft: color-mix(in oklab, var(--rail) 91%, white);
+    --rail-foreground: #fff;
+    --sidebar: oklch(1 0 0);
+    --sidebar-foreground: var(--mode-ink);
+    --sidebar-primary: var(--theme-brand);
+    --sidebar-primary-foreground: var(--theme-on-brand);
+    --sidebar-accent: oklch(0.95 0.035 257);
+    --sidebar-accent-foreground: var(--mode-ink);
+    --sidebar-border: oklch(0.935 0.01 257);
+    --sidebar-ring: color-mix(in oklab, var(--brand-eff) 70%, white);
+    /* แถบหัวสีเข้มของหน้า (PageHero): ไล่จากสีหลักไปน้ำเงินเข้ม โทนเดียวกับ sidebar ใช้ผ่านคลาส bg-(image:--hero-graphic) */
+    --hero-graphic: linear-gradient(135deg, var(--theme-brand) 0%, var(--brand-deep) 100%);
 }
 
 /*
@@ -342,11 +349,6 @@ html {
 }
 :is([data-active], [aria-current="page"]) > .app-icon-idle {
   display: none;
-}
-
-/* sidebar บนจอมือถือ (แผงเลื่อนของ shadcn Sidebar) ใช้พื้นหลังเดียวกับจอใหญ่ */
-[data-sidebar="sidebar"][data-mobile="true"] {
-    background-image: var(--sidebar-graphic);
 }
 
 @layer base {

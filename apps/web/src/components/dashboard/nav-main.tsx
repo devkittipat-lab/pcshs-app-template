@@ -14,22 +14,11 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { AppSection, SectionKey } from "./systems";
 
-/** รายการเมนู: มี items = กลุ่มที่กางได้ (sidebar-07), มี href = ลิงก์, ไม่มีทั้งคู่ = ยังไม่มีหน้ารองรับ (กดไม่ได้ ติดป้ายเร็วๆ นี้) */
+/** รายการเมนู: มี items = กลุ่มที่กางได้ , มี href = ลิงก์, ไม่มีทั้งคู่ = ยังไม่มีหน้ารองรับ (กดไม่ได้ ติดป้ายเร็วๆ นี้) */
 export type NavItem = {
   title: string;
   icon: AppIcon;
@@ -45,169 +34,176 @@ export type NavItem = {
 export type NavAccess = { resource: Resource; action: AccessAction };
 
 /**
- * เอฟเฟกต์ตอน hover ปุ่มเมนูใน sidebar: ไอคอนแรกขยายและหมุนเล็กน้อย ข้อความเลื่อนไปทางขวานิดนึง
- * (เฉพาะไอคอนตัวแรก เพื่อไม่ให้ลูกศรกางเมนูที่หมุนตามสถานะเปิด/ปิดถูกหมุนซ้ำ) transition-transform ครอบคลุม scale/rotate/translate ใน Tailwind v4
+ * รายการในแถบเมนู (หน้าตาตรงกับเว็บหลัก: พื้นน้ำเงินเข้ม --rail ตัวหนังสือขาว หน้าที่เปิดอยู่เป็นแผ่นขาวตัวหนังสือสีเดียวกับราง ไอคอน Bold Duotone สีหลัก)
+ * NavMain = แถบกางเต็ม (264px และแผงเลื่อนบนมือถือ) · RailMain = รางย่อ 64px แสดงเฉพาะไอคอน ชี้เห็นชื่อ (Tooltip) กลุ่มที่มีเมนูย่อยชี้แล้วเปิดรายการออกทางขวา
+ * เน้นเฉพาะหน้าปัจจุบัน (pathname ตรงกับ href) ข้อมูลเมนูมาจาก systems.ts และกรองตามสิทธิ์ก่อนส่งมาที่นี่แล้ว
  */
-export const MENU_HOVER_ANIMATION =
-  "cursor-pointer [&>svg:first-child]:transition-transform [&>svg:first-child]:duration-150 [&>svg:first-child]:ease-out hover:[&>svg:first-child]:scale-110 hover:[&>svg:first-child]:rotate-6 [&>span]:transition-transform [&>span]:duration-150 [&>span]:ease-out hover:[&>span]:translate-x-1";
-
-/** เมนูที่เปิดอยู่: แผ่นขาวตัวอักษรสีหลักบน sidebar สีน้ำเงิน (ทับสี accent ที่ใช้ตอน hover) */
-export const MENU_ACTIVE =
-  "h-9! rounded-lg data-active:bg-sidebar-primary! data-active:text-sidebar-primary-foreground! data-active:shadow-sm";
 
 /**
- * สีประจำส่วนของเมนู (บนพื้นน้ำเงินเข้ม): หัวส่วนและเมนูที่ไม่ได้เปิดอยู่ใช้สีของส่วน เมนูที่เปิดอยู่ยังเป็นแผ่นขาวเหมือนกันทุกส่วน
- * user = ขาวอมน้ำเงิน (สีปกติของ sidebar) · school = เขียว · group = ม่วง · dev = เหลือง (เฉพาะส่วน DEV ห้ามใช้เหลืองกับส่วนอื่น)
- * header = คลาสของหัวส่วน · menu = คลาสที่ครอบเมนูและหัวกลุ่มย่อยภายในส่วน (เขียนเป็นข้อความเต็มเพื่อให้ Tailwind เจอคลาส)
+ * สีประจำส่วนของเมนู (บนพื้นน้ำเงินเข้ม): ใช้กับหัวส่วนเท่านั้น แถวเมนูเป็นสีขาวเหมือนกันทุกส่วน
+ * user = ขาว · school = เขียว · group = ม่วง · dev = เหลือง (เฉพาะส่วน DEV ห้ามใช้เหลืองกับส่วนอื่น)
  */
-const SECTION_TONES: Record<SectionKey, { header: string; menu: string }> = {
-  user: { header: "text-white", menu: "" },
-  school: {
-    header: "text-emerald-300",
-    menu: "[&_[data-slot=sidebar-group-label]]:text-emerald-300 [&_[data-slot=sidebar-menu-button]:not([data-active])]:text-emerald-100 [&_[data-slot=sidebar-menu-button]:not([data-active])>svg]:text-emerald-300",
-  },
-  group: {
-    header: "text-violet-300",
-    menu: "[&_[data-slot=sidebar-group-label]]:text-violet-300 [&_[data-slot=sidebar-menu-button]:not([data-active])]:text-violet-100 [&_[data-slot=sidebar-menu-button]:not([data-active])>svg]:text-violet-300",
-  },
-  dev: {
-    header: "text-yellow-300",
-    menu: "[&_[data-slot=sidebar-group-label]]:text-yellow-300 [&_[data-slot=sidebar-menu-button]:not([data-active])]:text-yellow-200 [&_[data-slot=sidebar-menu-button]:not([data-active])>svg]:text-yellow-300",
-  },
+const SECTION_TONES: Record<SectionKey, string> = {
+  user: "text-white",
+  school: "text-emerald-300",
+  group: "text-violet-300",
+  dev: "text-yellow-300",
 };
 
-/**
- * ส่วนของเมนูหนึ่งส่วน (ผู้ใช้งานทั่วไป / ผู้จัดการโรงเรียน / ผู้จัดการกลุ่ม / DEV): เส้นคั่นบางๆ + หัวส่วนที่เด่นกว่าหัวกลุ่ม + เมนูของส่วนนั้น (children เป็น NavMain)
- * โหมดย่อเหลือไอคอน: หัวส่วนซ่อน เหลือแค่เส้นคั่น
- * viaDev = ผู้ใช้เห็นส่วนนี้เพราะเป็น Dev (ไม่ได้ถูกตั้งเป็นผู้จัดการระดับนี้) ติดป้ายสีเทา "Dev" ท้ายหัวส่วน
- */
+/** หัวส่วนของเมนู (แบบเดียวกับ "ทางลัดของฉัน" ของเว็บหลัก) viaDev = ผู้ใช้เห็นส่วนนี้เพราะเป็น Dev ติดป้ายสีเทา "Dev" ท้ายหัวส่วน */
 export function NavSection({ section, viaDev = false, children }: { section: AppSection; viaDev?: boolean; children: ReactNode }) {
-  const tone = SECTION_TONES[section.key];
   return (
-    <section aria-label={section.name} className={cn("mx-2 mt-2 border-t border-white/15 pt-2", tone.menu)}>
-      <div className="px-4 pt-1 pb-0.5 group-data-[collapsible=icon]:hidden">
-        <p className={cn("flex items-center gap-2 text-sm font-semibold", tone.header)}>
-          <section.icon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{section.name}</span>
-          {viaDev ? (
-            <span
-              className="ml-auto shrink-0 rounded-md bg-slate-200 px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium text-slate-700"
-              title="คุณเห็นเมนูนี้เพราะเป็น Dev"
-            >
-              Dev
-            </span>
-          ) : null}
-        </p>
+    <section aria-label={section.name} className="flex shrink-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3.5 pb-1.5">
+        <h3 className={cn("truncate text-sm-minus font-semibold", SECTION_TONES[section.key])}>{section.name}</h3>
+        {viaDev ? (
+          <span className="shrink-0 rounded-md bg-slate-200 px-1.5 py-0.5 text-3xs leading-none font-medium text-slate-700" title="คุณเห็นเมนูนี้เพราะเป็น Dev">
+            Dev
+          </span>
+        ) : null}
       </div>
       {children}
     </section>
   );
 }
 
-/** กลุ่มเมนูหนึ่งกลุ่ม: label = หัวกลุ่ม (ชื่อระบบงาน) ไม่ระบุ = ไม่มีหัวกลุ่ม */
-export function NavMain({ label, items }: { label?: string; items: ReadonlyArray<NavItem> }) {
-  const pathname = usePathname();
-  const { state, isMobile } = useSidebar();
-  // จอใหญ่ที่ย่อแถบเหลือแต่ไอคอน: กลุ่มเมนูไม่กางในแถบ (ไม่มีที่) ให้เอาเมาส์ไปชี้ไอคอนเพื่อเปิดเมนูย่อยออกทางขวา
-  const is_icon_only = state === "collapsed" && !isMobile;
+/** ขนาดและสีของแถวเมนู: here = หน้าที่เปิดอยู่ (แผ่นขาว) · sub = เมนูย่อยใต้กลุ่ม ตัวเล็กและจางกว่าหนึ่งขั้น · mobile = แถวสูง 44 */
+function rowClasses({ here, sub, mobile }: { here: boolean; sub?: boolean; mobile: boolean }) {
+  return cn(
+    "flex w-full min-w-0 shrink-0 items-center gap-3 rounded-lg py-1.5 pr-2 pl-3 text-left leading-[1.4] outline-none focus-visible:ring-2 focus-visible:ring-white/70",
+    sub ? "text-sm-minus" : "text-sm",
+    mobile ? "min-h-11" : sub ? "min-h-[34px]" : "min-h-9",
+    here ? "bg-white font-semibold text-rail focus-visible:ring-primary/60" : sub ? "text-white/78 hover:bg-white/[0.08] hover:text-white" : "text-white hover:bg-white/[0.08]",
+  );
+}
 
+function rowIconClasses({ here, sub }: { here: boolean; sub?: boolean }) {
+  return cn("shrink-0", sub ? "size-[17px]" : "size-[18px]", here ? "text-primary" : sub ? "text-white/60" : "text-white/78");
+}
+
+function NavRow({ href, title, icon: Icon, here, mobile, sub }: { href: string; title: string; icon?: AppIcon; here: boolean; mobile: boolean; sub?: boolean }) {
   return (
-    <SidebarGroup>
-      {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
-      <SidebarMenu className="gap-1">
-        {items.map((item) => {
-          if (item.items?.length && is_icon_only) {
-            return (
-              <SidebarMenuItem key={item.title}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    openOnHover
-                    delay={80}
-                    closeDelay={150}
-                    render={
-                      <SidebarMenuButton
-                        isActive={item.items.some((sub_item) => sub_item.href === pathname)}
-                        className={`${MENU_HOVER_ANIMATION} ${MENU_ACTIVE}`}
-                      />
-                    }
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-fit min-w-44" side="right" align="start" sideOffset={4}>
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
-                      {item.items.map((sub_item) => (
-                        <DropdownMenuItem key={sub_item.title} render={<Link href={sub_item.href} />} className="cursor-pointer">
-                          {sub_item.title}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </SidebarMenuItem>
-            );
-          }
+    <Link
+      href={href}
+      aria-current={here ? "page" : undefined}
+      // ชื่อยาวถูกตัดด้วย … ชี้แล้วเห็นชื่อเต็ม
+      title={title}
+      className={rowClasses({ here, sub, mobile })}
+    >
+      {Icon ? <Icon className={rowIconClasses({ here, sub })} aria-hidden="true" /> : null}
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+    </Link>
+  );
+}
 
-          if (item.items?.length) {
-            return (
-              <Collapsible
-                key={item.title}
-                defaultOpen={item.defaultOpen || item.items.some((sub_item) => sub_item.href === pathname)}
-                className="group/collapsible"
-                render={<SidebarMenuItem />}
-              >
-                <CollapsibleTrigger render={<SidebarMenuButton tooltip={item.title} className={`${MENU_HOVER_ANIMATION} h-9! rounded-lg`} />}>
-                  <item.icon />
-                  <span>{item.title}</span>
-                  <ChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <SidebarMenuSub>
-                    {item.items.map((sub_item) => (
-                      <SidebarMenuSubItem key={sub_item.title}>
-                        <SidebarMenuSubButton
-                          render={<Link href={sub_item.href} />}
-                          isActive={pathname === sub_item.href}
-                          className="cursor-pointer data-active:bg-sidebar-primary! data-active:text-sidebar-primary-foreground! [&>span]:transition-transform [&>span]:duration-150 [&>span]:ease-out hover:[&>span]:translate-x-1"
-                        >
-                          <span>{sub_item.title}</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                </CollapsibleContent>
-              </Collapsible>
-            );
-          }
-
-          if (item.href) {
-            return (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  render={<Link href={item.href} />}
-                  isActive={pathname === item.href}
-                  tooltip={item.title}
-                  className={`${MENU_HOVER_ANIMATION} ${MENU_ACTIVE}`}
-                >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            );
-          }
-
+/** กลุ่มเมนูหนึ่งกลุ่มในแถบกางเต็ม: label = หัวกลุ่ม (ชื่อระบบงาน) ไม่ระบุ = ไม่มีหัวกลุ่ม */
+export function NavMain({ label, items, mobile = false }: { label?: string; items: ReadonlyArray<NavItem>; mobile?: boolean }) {
+  const pathname = usePathname();
+  return (
+    <div className="flex shrink-0 flex-col">
+      {label ? <p className="truncate px-3 pt-2 pb-0.5 text-2xs font-medium text-white/50">{label}</p> : null}
+      {items.map((item) => {
+        if (item.items?.length) {
+          const open_by_page = item.items.some((sub_item) => sub_item.href === pathname);
           return (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton disabled tooltip={`${item.title} (เร็วๆ นี้)`}>
-                <item.icon />
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-              <SidebarMenuBadge>เร็วๆ นี้</SidebarMenuBadge>
-            </SidebarMenuItem>
+            <Collapsible key={item.title} defaultOpen={item.defaultOpen || open_by_page} className="group/collapsible grid shrink-0 grid-cols-1">
+              <CollapsibleTrigger className={cn(rowClasses({ here: false, mobile }), "cursor-pointer font-semibold")}>
+                <item.icon className={rowIconClasses({ here: false })} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                <ChevronRight className="size-[15px] shrink-0 opacity-55 transition-transform duration-200 group-data-open/collapsible:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="mb-1 ml-[21px] flex flex-col border-l border-white/[0.14] pl-2">
+                  {item.items.map((sub_item) => (
+                    <NavRow key={sub_item.title} href={sub_item.href} title={sub_item.title} here={pathname === sub_item.href} mobile={mobile} sub />
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
           );
-        })}
-      </SidebarMenu>
-    </SidebarGroup>
+        }
+
+        if (item.href) return <NavRow key={item.title} href={item.href} title={item.title} icon={item.icon} here={pathname === item.href} mobile={mobile} />;
+
+        // ยังไม่มีหน้ารองรับ: กดไม่ได้ ติดป้ายเร็วๆ นี้
+        return (
+          <div key={item.title} aria-disabled="true" className={cn(rowClasses({ here: false, mobile }), "cursor-default text-white/50")}>
+            <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+            <span className="shrink-0 rounded-md bg-white/12 px-1.5 py-0.5 text-3xs leading-none font-medium text-white/78">เร็วๆ นี้</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- รางแบบย่อ ---------- */
+
+/** ปุ่มของรางย่อ (กว้าง 48 กลางราง สูงขั้นต่ำ 46 ไอคอน 22): เหมือนปุ่มของรางในเว็บหลัก */
+const RAIL_BUTTON =
+  "relative flex min-h-[46px] w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 data-popup-open:bg-white/10";
+const RAIL_HERE = "bg-white font-semibold text-rail hover:bg-white focus-visible:bg-white data-popup-open:bg-white [&>svg]:text-primary";
+
+/** เส้นกั้นกลุ่มในรางย่อ */
+export function RailDivider() {
+  return <span aria-hidden="true" className="my-[5px] h-px w-[34px] shrink-0 bg-white/16" />;
+}
+
+function RailIcon({ icon: Icon, label }: { icon: AppIcon; label: string }) {
+  return (
+    <>
+      <Icon className="size-[22px] shrink-0" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
+/** กลุ่มเมนูหนึ่งกลุ่มในรางย่อ: ลิงก์ = ปุ่มไอคอนมี Tooltip · มีเมนูย่อย = ชี้หรือกดเพื่อเปิดรายการออกทางขวา */
+export function RailMain({ items }: { items: ReadonlyArray<NavItem> }) {
+  const pathname = usePathname();
+  return (
+    <>
+      {items.map((item) => {
+        if (item.items?.length) {
+          const here = item.items.some((sub_item) => sub_item.href === pathname);
+          return (
+            <DropdownMenu key={item.title}>
+              <DropdownMenuTrigger openOnHover delay={80} closeDelay={150} aria-label={item.title} data-active={here ? "" : undefined} className={cn(RAIL_BUTTON, here && RAIL_HERE)}>
+                <RailIcon icon={item.icon} label={item.title} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-fit min-w-44" side="right" align="start" sideOffset={8}>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+                  {item.items.map((sub_item) => (
+                    <DropdownMenuItem key={sub_item.title} render={<Link href={sub_item.href} />} className="cursor-pointer">
+                      {sub_item.title}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        }
+
+        const here = item.href !== undefined && pathname === item.href;
+        return (
+          <Tooltip key={item.title}>
+            {item.href ? (
+              <TooltipTrigger render={<Link href={item.href} aria-current={here ? "page" : undefined} className={cn(RAIL_BUTTON, here && RAIL_HERE)} />}>
+                <RailIcon icon={item.icon} label={item.title} />
+              </TooltipTrigger>
+            ) : (
+              <TooltipTrigger render={<span aria-disabled="true" className={cn(RAIL_BUTTON, "cursor-default text-white/40 hover:bg-transparent")} />}>
+                <RailIcon icon={item.icon} label={`${item.title} (เร็วๆ นี้)`} />
+              </TooltipTrigger>
+            )}
+            <TooltipContent side="right" sideOffset={8}>
+              {item.href ? item.title : `${item.title} (เร็วๆ นี้)`}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </>
   );
 }

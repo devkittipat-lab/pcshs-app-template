@@ -27,6 +27,7 @@ import {
   Info,
   LogOut,
   Pencil,
+  NotebookPen,
   Plus,
   Search,
   Settings,
@@ -37,6 +38,7 @@ import {
 } from "@/components/ui/icons";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Loading, Spinner } from "@/components/spinner";
+import { PageHeader } from "@/components/page-header";
 import { PageHero } from "@/components/page-hero";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -1220,13 +1222,20 @@ export function ComponentsPage() {
       <Section
         id="layout"
         title="Card / Tabs / Accordion"
-        description="เนื้อหาแต่ละก้อนของหน้าอยู่ใน Card ปุ่มของการ์ดวางที่ CardAction (มุมขวาบน) หรือ CardFooter แบ่งมุมมองในหน้าเดียวใช้ Tabs เนื้อหาที่พับได้ใช้ Accordion"
+        description="หัวหน้าทุกหน้าใช้ PageHeader (ไอคอน Bold Duotone ชื่อ คำอธิบาย และปุ่มหลักด้านขวา) เนื้อหาแต่ละก้อนของหน้าอยู่ใน Card ปุ่มของการ์ดวางที่ CardAction (มุมขวาบน) หรือ CardFooter แบ่งมุมมองในหน้าเดียวใช้ Tabs เนื้อหาที่พับได้ใช้ Accordion"
         imports={[
+          'import { PageHeader } from "@/components/page-header"',
           'import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter } from "@/components/ui/card"',
           'import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"',
           'import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"',
         ]}
       >
+        <PageHeader icon={NotebookPen} title="รายการของฉัน" description="เฉพาะรายการที่คุณสร้าง" meta="3 รายการ">
+          <Button size="lg" className="w-full sm:w-auto">
+            <Plus data-icon="inline-start" />
+            เพิ่มรายการ
+          </Button>
+        </PageHeader>
         <div className="grid gap-4 sm:grid-cols-3">
           {[
             { label: "คำขอทั้งหมด", value: "330", note: "ปีการศึกษา 2569", icon: ClipboardList, tone: "bg-chart-1/12 text-chart-1" },

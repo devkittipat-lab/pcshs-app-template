@@ -10,7 +10,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Sparkle } from "@/components/dashboard/sparkle";
 import { FADE_IN } from "@/components/spinner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -23,7 +22,7 @@ import { IdleLogout } from "./idle-logout";
 import { SystemProvider, useSystem } from "./system-provider";
 import { TopNavbar } from "./top-navbar";
 
-/** โครงหน้าหลังเข้าสู่ระบบ (แบบ A): ตรวจเซสชัน + สิทธิ์ + sidebar สีน้ำเงิน + แผ่นเนื้อหาสีขาวมุมโค้ง (แถบบนแยกแผ่น: ปุ่มย่อ sidebar, breadcrumb, ค้นหาเมนู, แจ้งเตือน, บัญชีผู้ใช้ ดู top-navbar.tsx) */
+/** โครงหน้าหลังเข้าสู่ระบบ (ตรงกับเว็บหลัก): ตรวจเซสชัน + สิทธิ์ + sidebar แถบเดียวสีน้ำเงินเข้ม (ดู app-sidebar.tsx) + พื้นที่เนื้อหาสีเทาอมฟ้าชิดแถบข้าง (แถบบน: ปุ่มย่อ sidebar, breadcrumb, ค้นหาเมนู, แจ้งเตือน, บัญชีผู้ใช้ ดู top-navbar.tsx) */
 export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <AuthGate>
@@ -33,15 +32,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <ConnectionStatusProvider>
             <ConnectionStatusBar />
             <SystemProvider>
-              {/* โครงหน้าค่อยๆ ปรากฏหลังตรวจเซสชันและโหลดสิทธิ์เสร็จ */}
-              <SidebarProvider className={FADE_IN}>
-                {/* พื้นหลังของ sidebar และขอบรอบแผ่นเนื้อหา (จอใหญ่): ไล่สีแบบแผงแบรนด์หน้า login + ลายจุด (ภาพนิ่ง ไม่มีแอนิเมชัน เพราะอยู่บนจอตลอดเวลา) ตรึงกับจอ ไม่เลื่อนตามเนื้อหา */}
-                <div aria-hidden className="pointer-events-none fixed inset-0 z-0 hidden bg-(image:--sidebar-graphic) md:block">
-                  <Sparkle className="block" still />
-                </div>
+              {/* โครงหน้าค่อยๆ ปรากฏหลังตรวจเซสชันและโหลดสิทธิ์เสร็จ จอใหญ่: ทั้งหน้าสูงเท่าจอพอดีและเลื่อนไม่ได้ (overflow-clip) การเลื่อนเกิดในแผ่นเนื้อหาเท่านั้น
+                  กันเบราว์เซอร์เลื่อนทั้งหน้าขึ้นตอนโฟกัสช่องกรอกที่อยู่ล่างๆ */}
+              <SidebarProvider className={`${FADE_IN} lg:h-svh lg:overflow-clip`}>
                 <AppSidebar />
-                {/* จอใหญ่: SidebarInset สูงเท่าจอ (หักขอบ m-2 บนล่าง) แถบบนชิดขอบบนของจอ (ฝั่งขวาเป็นแท็บขาวห้อยลงมา) ใต้แถบเป็นแผ่นเนื้อหาสีขาวที่เลื่อนอยู่ในตัวเอง จอมือถือ: แถบบนติดขอบบน เลื่อนทั้งหน้า */}
-                <SidebarInset className="min-w-0 md:h-[calc(100svh-0.5rem)] md:gap-2 md:bg-transparent md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-none">
+                {/* จอใหญ่: SidebarInset สูงเท่าจอ ชิดแถบข้าง พื้นเทาอมฟ้า แถบบนอยู่บนสุด ใต้แถบเป็นเนื้อหาที่เลื่อนอยู่ในตัวเอง จอมือถือ: แถบบนติดขอบบน เลื่อนทั้งหน้า */}
+                <SidebarInset className="min-w-0 bg-page lg:h-svh">
                   <TopNavbar>
                     <DashboardBreadcrumb />
                   </TopNavbar>
@@ -57,8 +53,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * แผ่นเนื้อหาของหน้า: จอใหญ่เลื่อนอยู่ในแผ่นนี้ (แถบบนค้าง) จอมือถือเลื่อนทั้งหน้าตามปกติ
- * เนื้อหาค่อยๆ ปรากฏทุกครั้งที่เปลี่ยนหน้า (key ตาม path ทำให้ animation เล่นใหม่) และเลื่อนกลับขึ้นบนสุดเมื่อเปลี่ยนหน้า
+ * พื้นที่เนื้อหาของหน้า: จอใหญ่เลื่อนอยู่ในพื้นที่นี้ (แถบบนค้าง) จอมือถือเลื่อนทั้งหน้าตามปกติ เปลี่ยนหน้าแล้วเลื่อนกลับขึ้นบนสุด
+ * relative เพื่อให้องค์ประกอบ absolute ข้างใน (เช่น sr-only) อยู่ในพื้นที่นี้ ไม่ไปยืดความสูงของทั้งหน้า
  */
 function PageContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -67,8 +63,8 @@ function PageContent({ children }: { children: ReactNode }) {
     scroller_ref.current?.scrollTo({ top: 0 });
   }, [pathname]);
   return (
-    <div ref={scroller_ref} className="flex flex-1 flex-col overflow-x-clip bg-page md:min-h-0 md:overflow-y-auto md:overscroll-contain md:rounded-2xl md:shadow-md">
-      <div key={pathname} className={`flex flex-1 flex-col gap-4 p-4 sm:p-6 ${FADE_IN}`}>
+    <div ref={scroller_ref} className="relative flex flex-1 flex-col overflow-x-clip bg-page lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+      <div key={pathname} className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
         {children}
       </div>
     </div>
