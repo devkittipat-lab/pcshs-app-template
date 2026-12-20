@@ -1,4 +1,4 @@
-import { Activity, Building2, House, Info, KeyRound, LayoutGrid, ListChecks, NotebookPen, School, Settings, UserCog, UserRound, type LucideIcon } from "lucide-react";
+import { Activity, Building2, House, Info, KeyRound, LayoutGrid, ListChecks, NotebookPen, School, Settings, UserCog, UserRound, type AppIcon } from "@/components/ui/icons";
 import type { AccessAction, Resource } from "@pcshs/shared";
 import type { NavItem } from "./nav-main";
 
@@ -24,7 +24,7 @@ export type AppSection = {
   level: string;
   /** อธิบายระดับนี้ให้ผู้ใช้ในหน้าบัญชีและสิทธิ์ของฉัน */
   detail: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** สิทธิ์ภายในแอปที่ทำให้อยู่ระดับนี้ (user ไม่ระบุ = ทุกคน) */
   resource?: Resource;
   /** bottom = ชิดขอบล่างของ sidebar แยกจากเมนูอื่น (ใช้กับเมนูของผู้ดูแล) */
@@ -71,7 +71,7 @@ export function sectionOf(key: SectionKey): AppSection {
 export type AppSystem = {
   key: SystemKey;
   name: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** ส่วนของเมนูที่ระบบนี้อยู่ (ระดับของผู้ใช้ที่เห็นระบบนี้) ดูคำอธิบายที่ SectionKey */
   section: SectionKey;
   /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/spinner";
 import { CENTRAL_NAME } from "@/lib/app-info";
 import { fetchSystemStatus } from "@/lib/status-client";

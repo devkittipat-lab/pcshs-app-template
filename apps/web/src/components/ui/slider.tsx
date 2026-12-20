@@ -1,19 +1,29 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
+/**
+ * แถบเลื่อน (Base UI) ส่งค่าเป็นอาร์เรย์ (value={[x]}) หรือตัวเลขเดียวก็ได้ (ได้ปุ่มเลื่อนเดียว)
+ * thumbLabel = ชื่อของปุ่มเลื่อนที่โปรแกรมอ่านหน้าจออ่าน · valueText = ข้อความของค่า เช่น "4.0 เซนติเมตร" (ไม่ส่ง = ตัวเลข)
+ */
 function Slider({
   className,
   defaultValue,
   value,
   min = 0,
   max = 100,
+  thumbLabel,
+  valueText,
   ...props
-}: SliderPrimitive.Root.Props) {
+}: SliderPrimitive.Root.Props & { thumbLabel?: string; valueText?: (value: number) => string }) {
   const _values = Array.isArray(value)
     ? value
-    : Array.isArray(defaultValue)
-      ? defaultValue
-      : [min, max]
+    : typeof value === "number"
+      ? [value]
+      : Array.isArray(defaultValue)
+        ? defaultValue
+        : typeof defaultValue === "number"
+          ? [defaultValue]
+          : [min, max]
 
   return (
     <SliderPrimitive.Root
@@ -40,6 +50,8 @@ function Slider({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
+            getAriaLabel={thumbLabel ? () => thumbLabel : undefined}
+            getAriaValueText={valueText ? (_formatted, current) => valueText(current) : undefined}
             className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
           />
         ))}

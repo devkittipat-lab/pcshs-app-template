@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleAlert, ExternalLink, LifeBuoy, LogIn, LogOut, TriangleAlert } from "lucide-react";
+import { CircleAlert, ExternalLink, LifeBuoy, LogIn, LogOut, TriangleAlert } from "@/components/ui/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/spinner";

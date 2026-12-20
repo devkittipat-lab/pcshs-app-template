@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Building2, CircleCheck, ExternalLink, GitCommitHorizontal, History, Link2, Mail, MessageCircle, Pencil, Phone, RotateCcw, Tag, UserRound, Users } from "lucide-react";
+import { Building2, CircleCheck, ExternalLink, GitCommitHorizontal, History, Link2, Mail, MessageCircle, Pencil, Phone, RotateCcw, Tag, UserRound, Users } from "@/components/ui/icons";
 import type { AboutInfo, AboutResponse } from "@pcshs/shared";
 import { useAccess } from "@/components/dashboard/access-provider";
 import { PageHero } from "@/components/page-hero";

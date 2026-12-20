@@ -1,22 +1,27 @@
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        // สีสถานะ (เพิ่มเอง ไม่ใช่ของ shadcn): พื้นอ่อน ตัวอักษรเข้มของสีเดียวกัน
-        success: "bg-success-bright/20 text-success [a]:hover:bg-success-bright/30",
-        warning: "bg-warning/14 text-warning [a]:hover:bg-warning/22",
-        info: "bg-info/12 text-info [a]:hover:bg-info/20",
+          "bg-foreground/[0.06] text-foreground/75 [a]:hover:bg-foreground/10",
+        // ชิปพื้นสีอ่อน ตัวหนังสือสีเข้มโทนเดียวกัน (ผู้ใช้เลือกแบบ B 2026-12-08 แทนจุดสีกับข้อความ) ไม่มีเส้นขอบ
+        destructive: "bg-tint-destructive text-destructive [a]:hover:bg-tint-destructive-strong",
+        success: "bg-tint-success text-success [a]:hover:bg-tint-success-strong",
+        warning: "bg-tint-warning text-warning [a]:hover:bg-tint-warning-strong",
+        caution: "bg-tint-caution text-caution [a]:hover:bg-tint-caution-strong",
+        info: "bg-tint-info text-info [a]:hover:bg-tint-info-strong",
+        // ชิปข้อมูล (คาบ ห้อง ชั้น): soft = ฟ้าอ่อนของสีหลัก · neutral = เทา
+        soft: "bg-primary/10 text-primary [a]:hover:bg-primary/15",
+        neutral: "bg-foreground/[0.06] text-foreground/75 [a]:hover:bg-foreground/10",
+        // ของระดับกลุ่ม จภ. (สีม่วงเดียวกับหัวส่วนกลุ่ม จภ. ใน sidebar)
+        group: "bg-group/12 text-group [a]:hover:bg-group/20",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:

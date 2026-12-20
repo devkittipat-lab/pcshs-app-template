@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, Inbox, Info, School, ShieldCheck } from "lucide-react";
+import { CalendarDays, Inbox, Info, School, ShieldCheck } from "@/components/ui/icons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { APP_NAME } from "@/lib/app-info";
 import { useAccess } from "./access-provider";

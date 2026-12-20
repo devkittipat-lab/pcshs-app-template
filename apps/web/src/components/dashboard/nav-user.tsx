@@ -1,4 +1,4 @@
-import { GitCommitHorizontal } from "lucide-react";
+import { GitCommitHorizontal } from "@/components/ui/icons";
 import { APP_VERSION, CENTRAL_NAME, COMMIT_SHA } from "@/lib/app-info";
 import { SidebarConnectionStatus } from "./connection-status";
 

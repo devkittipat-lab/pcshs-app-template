@@ -1,127 +1,85 @@
 ---
 name: ui-dev
-description: ทำหรือแก้หน้าจอของเว็บในโปรเจกต์นี้ (apps/web) ให้ใช้ได้ทั้งจอ desktop และมือถือ โดยประกอบจากชุด UI กลางของโปรเจกต์ก่อน ใช้เมื่อผู้ใช้ขอเพิ่มหน้า แก้หน้า ปรับหน้าตา ทำฟอร์ม ตาราง ปุ่ม เมนู หรือพูดถึง UI / UX / หน้าจอ / มือถือ / responsive / component
+description: ทำหรือแก้หน้าจอของเว็บ Next.js 16 ในโปรเจกต์นี้ (apps/web) ให้ใช้ได้ทั้ง desktop และมือถือ โดยประกอบจากชุด UI กลางก่อน ใช้เมื่อผู้ใช้ขอเพิ่มหน้า แก้หน้า ปรับหน้าตา ทำฟอร์ม ตาราง ปุ่ม เมนู หรือพูดถึง UI / UX / หน้าจอ / มือถือ / responsive / component / คัดหน้าจากเว็บหลัก
+model: sonnet
 ---
 
-# ทำ UI ของโปรเจกต์นี้
+# ทำ UI
 
-งาน UI ที่ปรับเยอะถือว่าเสร็จเมื่อ **ถ่ายภาพหน้าจอ เปิดดูด้วยตา และรีวิวงานของตัวเองแล้วว่าใช้ได้ทั้งจอ desktop และมือถือ** ไม่ใช่เมื่อ typecheck ผ่าน งานแก้เล็กๆ ไม่ต้องถ่ายภาพ (เกณฑ์อยู่ในหัวข้อ "ตรวจงานของตัวเองด้วยตา")
+Big UI work is done only after screenshots are taken, opened and reviewed on desktop AND mobile, not when typecheck passes.
 
-## ก่อนเขียนโค้ด
+## Before coding
 
-1. อ่าน `CONVENTIONS.md` หัวข้อ 12 (กติกา UI และสถานะปัจจุบัน) และ `apps/web/AGENTS.md`
-2. เว็บเป็น Next.js 16 ซึ่งต่างจากที่คุ้นเคย เรื่องที่ไม่แน่ใจให้อ่านเอกสารใน `apps/web/node_modules/next/dist/docs/`
-3. เปิดหน้าใกล้เคียงที่มีอยู่แล้วเป็นแบบ: `components/examples/examples-page.tsx` (รายการ + ฟอร์ม), `components/dashboard/about-page.tsx` กับ `about-editor.tsx` (หน้าอ่าน + ฟอร์มแก้ในแผ่นด้านข้าง)
+- Read `apps/web/AGENTS.md` (Next.js 16 differs from what you know; docs in `apps/web/node_modules/next/dist/docs/`). Full UI rules: `docs/conventions/12-ui.md` (read only if this skill is not enough).
+- Reference pages: `components/examples/examples-page.tsx` (list + form), `components/dashboard/about-page.tsx` + `about-editor.tsx` (read + edit in Sheet). Every component demo: `/dashboard/components` (`components/ui-kit/components-page.tsx`).
 
-## เลือกชิ้นส่วน: ของกลางก่อนเสมอ
+## Components: shared first
 
-ทำตามลำดับนี้ ข้ามขั้นไม่ได้
+Order: (1) `apps/web/src/components/ui/` (2) `pnpm dlx shadcn@latest add <name>` in `apps/web` (answer no to overwriting `button` `badge` `alert`; fix icon imports it adds, `components.json` still says lucide) (3) build on `@base-ui/react` in `components/ui/`, same naming/props (4) external lib last.
+**Never**: install packages yourself (tell the user first), recreate base components, hand-write buttons/inputs/tables in raw HTML. New components from 2-4 need a demo in the Components page and a note in 12-ui.md 12.3.
 
-1. **ใช้ของที่มี** ดูรายการที่ `apps/web/src/components/ui/` และตัวอย่างการใช้ทุกตัวในหน้า Components (`components/ui-kit/components-page.tsx`, เปิดดูที่ `/dashboard/components`) เครื่องมือกลางที่ต้องใช้แทนการเขียนเอง:
+| Name | Use |
+|---|---|
+| `alert` (`@/lib/alert`) | toast/confirm (never import `sweetalert2`) |
+| `Alert` / `Badge` | notice (`caution` soft yellow, `warning` orange) / chip (`caution` `soft` `neutral` `group`) |
+| `Select` / `Combobox` `MultiCombobox` | short list / 8+ items or multi (`size="lg"` = h-10) |
+| `Autocomplete` | free text + suggestions |
+| `DatePicker` `TimePicker` `WeekStrip` | date/time/week strip (never `<input type="date">`) |
+| `FilterPanel` | list filters (inside a card, fields `size="lg"`) |
+| `Table` / `RequestLogTable` | tables (`bleed` when directly in CardContent) / API log |
+| `Slider` | always set `thumbLabel` |
+| `Dialog` (`size` sm…6xl) / `Sheet` | modal / side panel |
+| `Image` `ImageViewer` | images / fullscreen viewer |
+| `Loading` `Spinner` (`@/components/spinner`) `Skeleton` | loading |
+| `PageHeader` / `PageHero` | page head (icon, title, desc, buttons) / hero band |
+| `BrandIcon` | third-party logos |
 
-   | ต้องการ | ใช้ |
-   |---|---|
-   | แจ้งผล / ถามยืนยัน | `alert` จาก `@/lib/alert` (SweetAlert2) ห้าม import `sweetalert2` ตรงๆ |
-   | เลือกค่าจากรายการสั้น | `Select` |
-   | เลือกจากรายการยาว (ราว 8 ขึ้นไป) / หลายค่า | `Combobox` / `MultiCombobox` |
-   | วันที่ / เวลา | `DatePicker` / `TimePicker` ห้ามใช้ `<input type="date">` ตรงๆ |
-   | ระหว่างโหลด | `Loading`, `Spinner` จาก `@/components/spinner`, `Skeleton` |
-   | หัวหน้าของหน้าทั่วไป (ไอคอน ชื่อ คำอธิบาย ปุ่มหลัก) | `PageHeader` |
-| หัวหน้าเด่น | `PageHero` |
-| ตารางบันทึกการใช้งานของ API | `RequestLogTable` (`components/settings/request-log-table.tsx`) |
-   | ไอคอนของระบบ | `lucide-react` เท่านั้น |
-   | โลโก้บริการภายนอก (LINE, Gmail, Drive, Social) | `BrandIcon` |
+- Icons: only from `@/components/ui/icons` (Solar, lucide-style names, type `AppIcon`; no `lucide-react`, never `@solar-icons/react` directly). Menu icons in `components/dashboard/systems.ts` and icons passed to `PageHeader` use `withActive`. Missing name: copy that import+export line from the main site's `icons.tsx`.
+- `cn` only from `@/lib/utils`. New font size = add `--text-*` in `globals.css` AND `TEXT_SIZES`.
+- Porting a main-site page: `react-router`/`useNavigate` → `next/link`/`useRouter`; add `"use client"` when using hooks; `ui/` components keep the same names/props.
 
-2. **ไม่มี ค่อยเพิ่มจาก shadcn**: `pnpm dlx shadcn@latest add <ชื่อ>` ใน `apps/web` ถ้า CLI ถามว่าจะเขียนทับ `button.tsx`, `badge.tsx`, `alert.tsx` ให้ตอบไม่ (มี variant ที่เพิ่มเอง)
-3. **ยังไม่มีอีก ค่อยสร้างเอง** บน primitive ของ Base UI (`@base-ui/react`) วางไว้ใน `components/ui/` ตั้งชื่อและ props แบบเดียวกับของเดิม
-4. **ไลบรารีภายนอกเป็นทางสุดท้าย** และต้องบอกผู้ใช้ก่อนติดตั้งแพ็กเกจใหม่ทุกครั้ง
+## Look rules
 
-ชิ้นส่วนใหม่จากข้อ 2-4 ต้องเพิ่มตัวอย่างในหน้า Components และบันทึกใน `CONVENTIONS.md` 12.3
+- Colors by name (`bg-primary` `text-muted-foreground` `border-border` `text-destructive` `text-success` `text-caution` `bg-tint-*`); no hex, no per-page font/radius. **No dark mode.** Page background `bg-page`.
+- Outer box `flex w-full flex-col gap-4`; no `max-w-*`/`mx-auto`.
+- Always-on-screen parts: no `backdrop-blur`, endless animation, per-frame canvas.
+- User-facing text in Thai, says what to do next, no jargon.
+- New page: skill `new-menu`. 3 data levels: one component taking `scope` like `ExamplesPage({scope})`. Forms that can be left dirty: skill `unsaved-changes`.
+- `useAccess().can(...)` hides buttons only; real check is in the API.
+- Never call Data Center data API from the web, never read `.env`, never touch the user's ports (3000/4000).
 
-## กติกาหน้าตา
+## Two screens at once: desktop 1920×1080 + mobile 390×844
 
-- ใช้ชื่อสีของระบบ (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) ห้ามเขียนรหัสสีในหน้า ห้ามเปลี่ยนฟอนต์หรือความโค้งเฉพาะหน้า ไม่มีโหมดมืด
-- กล่องนอกสุดของหน้าเป็น `flex w-full flex-col gap-4` ไม่ใส่ `max-w-*` กับ `mx-auto` (ออกแบบเต็มความกว้างสำหรับจอ 16:9)
-- ส่วนที่อยู่บนจอตลอดเวลาห้ามมี `backdrop-blur`, แอนิเมชันวนไม่จบ, หรือ canvas ที่วาดทุกเฟรม
-- ข้อความถึงผู้ใช้เป็นภาษาไทยที่บอกว่าต้องทำอะไรต่อ ไม่ใช้ศัพท์เทคนิค
-- หน้าใหม่ต้องเพิ่ม: route ใน `app/dashboard/`, เมนูใน `components/dashboard/systems.ts` พร้อมระบุ `section` ให้ตรงกับขอบเขตข้อมูลของหน้า (`user` = ของตนเอง, `school` = ทั้งโรงเรียน ใช้ `access` ของ `school_manager`, `group` = ทุกโรงเรียน ใช้ `access` ของ `group_manager`, `dev` = เครื่องมือของ Dev ใช้ `system_admin`), ชื่อใน `PAGE_TITLES` ของ `dashboard-shell.tsx`
-- ระบบงานที่มีข้อมูล 3 ระดับให้ทำหน้าแยกตามระดับด้วยชิ้นส่วนเดียวที่รับ `scope` (แบบ `ExamplesPage({scope})`: `/dashboard/<ระบบ>`, `/dashboard/school/<ระบบ>`, `/dashboard/group/<ระบบ>`) หน้าระดับโรงเรียน กลุ่ม และ Dev ห่อด้วย `<RequireAccess resource="…">` ปุ่มแก้และลบซ่อนตาม action `update` / `delete` ของระดับนั้น (Dev ได้สิทธิ์ดู เพิ่ม แก้ ลบของสองระดับนี้อัตโนมัติ ไม่ต้องเขียนเงื่อนไขพิเศษ) เครื่องมือของ Dev ไม่ใส่ในไทล์หน้าแรก
-- สิทธิ์: ซ่อนปุ่มด้วย `useAccess().can(...)` ได้ แต่เป็นแค่หน้าตา การตรวจจริงอยู่ที่ API เสมอ
+No crooked layouts (check both):
+- Button wrapped onto its own line on mobile: `w-full sm:w-auto`; several buttons share width (`grid grid-cols-2` or `flex w-full gap-2 *:flex-1 sm:w-auto sm:*:flex-none`).
+- Left/right edges of blocks in a column align; cards/buttons in a set have equal size; no gap in the last grid row.
+- Icon+text `items-center` (multi-line `items-start`); one alignment per block.
+- Spacing via parent `gap-*`, not per-item `mt-*`/`mb-*`; avoid doubled spacing.
+- Shadowed colored buttons `border-0`; colored Sheet drops the border facing the content.
 
-## ทำสองขนาดจอไปพร้อมกัน
+Mobile:
+- No horizontal overflow; grids collapse (`sm:grid-cols-2`, not `grid-cols-2`).
+- **Tables become cards, never side-scroll.** `<Table>` does it below `sm`: `label` on every `TableCell`; the row-title cell has no `label` (if not first column add `max-sm:order-first`); button cell `actions`; long text `max-sm:col-span-2`; no `min-w-*`, no `hidden md:table-cell`; `cards={false}` only for ≤3 short columns that fit 390px. Hand-made lists must also be cards (like `RequestLogTable`).
+- Sheet full width (`data-[side=right]:w-full data-[side=right]:sm:max-w-*`), footer buttons split 50/50; per-item delete/extra buttons go in the card head (`ItemCard` in `about-editor.tsx`), not squeezing inputs.
+- Hide non-essentials: `max-[900px]:hidden` / `hidden sm:block`.
 
-ออกแบบที่ desktop 1920×1080 เป็นหลัก แล้วทำมือถือ 390×844 ในงานชิ้นเดียวกัน ไม่เก็บไว้ทำทีหลัง
+## Visual check
 
-### ห้ามเบี้ยว: ทุกชิ้นต้องเรียงเข้าแนว
-
-ของที่ลอยอยู่ข้างเดียวโดยไม่มีอะไรถ่วง หรือขอบไม่ตรงกับเพื่อน ถือว่างานยังไม่เสร็จ ตรวจทุกหน้าทั้งสองขนาดจอ:
-
-- **ปุ่มที่ตกลงมาอยู่บรรทัดของตัวเองบนมือถือต้องกว้างเต็มแถว** (`w-full sm:w-auto`) ไม่ปล่อยให้เป็นปุ่มสั้นชิดซ้ายใต้หัวข้อ ปุ่มหลายปุ่มในแถวเดียวบนมือถือให้แบ่งความกว้างเท่ากัน (`flex w-full gap-2 *:flex-1 sm:w-auto sm:*:flex-none` หรือ `grid grid-cols-2`)
-- **ขอบซ้ายและขอบขวาของทุกบล็อกในคอลัมน์เดียวกันต้องตรงกัน**: หัวข้อ ปุ่ม การ์ด ตาราง เริ่มและจบที่เส้นเดียวกัน ไม่มีชิ้นไหนเยื้องเข้าหรือยื่นออก
-- **การ์ดหรือปุ่มที่เรียงกันเป็นชุดต้องกว้างและสูงเท่ากัน** แถวสุดท้ายของ grid ที่เหลือช่องว่าง ให้จัดจำนวนคอลัมน์ใหม่หรือให้ชิ้นสุดท้ายขยายเต็มแถว
-- **ไอคอนกับข้อความอยู่กึ่งกลางแนวตั้งเดียวกัน** (`items-center`) ข้อความหลายบรรทัดใช้ `items-start` แล้วดันไอคอนลงให้ตรงบรรทัดแรก
-- **เลือกแนวจัดเดียวต่อบล็อก**: ถ้าข้อความอยู่กลาง ทุกอย่างในบล็อกนั้นอยู่กลาง (รวมไอคอนนำหน้า ซึ่งควรซ่อนหรือย้ายไปอยู่บนข้อความ) ไม่ผสมชิดซ้ายกับกึ่งกลางในบล็อกเดียว
-- **ระยะห่างสม่ำเสมอ**: ใช้ `gap-*` ของกล่องแม่ ไม่ใส่ `mt-*` / `mb-*` ทีละชิ้นจนระยะไม่เท่ากัน ระวังระยะที่ซ้อนกันสองชั้น (เช่น `mb-4` ของย่อหน้าใน `AlertDescription` บวกกับ `mt-*` ของปุ่ม)
-- **ไม่มีเส้นขอบหรือช่องว่างที่ไม่ได้ตั้งใจ**: ปุ่มที่มีเงาสีให้ใส่ `border-0` (ขอบโปร่งใสของ `Button` จะเผยพื้นหลังเป็นเส้นขาว) แผ่น Sheet ที่มีพื้นสีให้เอาเส้นขอบด้านที่ติดกับเนื้อหาออก
-
-วิธีตรวจ: เปิดภาพหน้าจอแล้วไล่สายตาตามขอบซ้ายและขอบขวาจากบนลงล่าง ชิ้นไหนหลุดแนวคือชิ้นที่ต้องแก้
-
-รายการตรวจของมือถือ:
-
-- เนื้อหาไม่ล้นจอแนวนอน
-- **ข้อมูลแบบตารางต้องแสดงเป็นการ์ดบนโทรศัพท์ ห้ามให้ผู้ใช้เลื่อนตารางไปด้านข้าง** `<Table>` กลางทำให้เองเมื่อจอแคบกว่า `sm` สิ่งที่ต้องทำตอนเขียนตาราง:
-  - ใส่ `label="<ชื่อหัวคอลัมน์>"` ที่ `TableCell` ทุกช่อง (ขึ้นเป็นป้ายกำกับเหนือค่าในการ์ด)
-  - ช่องที่เป็นชื่อเรื่องของแถวไม่ต้องใส่ `label` จะกินเต็มความกว้างเป็นหัวการ์ด ถ้าไม่ได้อยู่คอลัมน์แรกให้ใส่ `className="max-sm:order-first"`
-  - ช่องปุ่มจัดการใส่ `actions` (ปุ่มไปอยู่ล่างสุดของการ์ด ชิดขวา)
-  - ช่องที่ข้อความยาวใส่ `className="max-sm:col-span-2"` ให้กินเต็มแถว (การ์ดวางช่องเป็น 2 คอลัมน์)
-  - ห้ามใส่ `min-w-*` ที่ตาราง และไม่ต้องซ่อนคอลัมน์ด้วย `hidden md:table-cell` เพื่อให้พอดีจอ (ในการ์ดแสดงทุกช่อง)
-  - ใช้ `cards={false}` ได้เฉพาะตารางที่มีไม่เกิน 3 คอลัมน์สั้นๆ และพอดีจอ 390px จริง
-  - รายการที่จัดรูปเองโดยไม่ใช้ `<Table>` ก็ต้องเป็นการ์ดบนโทรศัพท์เช่นกัน (ตัวอย่าง `RequestLogTable`) และต้องถ่ายภาพมือถือยืนยันว่าการ์ดไม่ล้นขอบขวา
-- grid หลายคอลัมน์ยุบเป็นคอลัมน์เดียว (`sm:grid-cols-2` ไม่ใช่ `grid-cols-2`)
-- ปุ่มและช่องกรอกกดด้วยนิ้วได้ ช่องกรอกใช้ `text-base` บนจอเล็ก (ชิ้นส่วนกลางทำให้แล้ว) กัน iOS ซูมหน้า
-- แผ่น Sheet ด้านข้างเต็มความกว้างจอ (`data-[side=right]:w-full data-[side=right]:sm:max-w-*`) ปุ่มท้ายฟอร์มแบ่งครึ่งเท่ากัน
-- ปุ่มลบหรือปุ่มเสริมของแต่ละรายการไม่แย่งความกว้างของช่องกรอก (วางที่หัวการ์ดของรายการ ดู `ItemCard` ใน `about-editor.tsx`)
-- ข้อความยาวไม่ถูกบีบจนอ่านไม่ได้ สิ่งที่ไม่จำเป็นบนจอเล็กซ่อนได้ด้วย `max-[900px]:hidden` (หน้า login) หรือ `hidden sm:block`
-
-## ตรวจงานของตัวเองด้วยตา (เมื่อปรับ UI เยอะ)
-
-ถ่ายและเปิดดูภาพ **เฉพาะเมื่อปรับ UI เยอะ**: หน้าใหม่, เปลี่ยนการจัดวางของหน้า, เพิ่มหรือแก้ตาราง ฟอร์ม หรือเมนู, แก้ชิ้นส่วนกลางใน `components/ui/` ที่หลายหน้าใช้, หรือเมื่อผู้ใช้ขอให้ดูหน้าตา
-**ไม่ต้องถ่าย** เมื่อเป็นการแก้เล็กๆ: เปลี่ยนข้อความ สี ไอคอน, เพิ่ม ลบ หรือย้ายปุ่ม, ปรับระยะห่างเล็กน้อย, หรือแก้เฉพาะฝั่ง API ให้ typecheck ผ่านแล้วบอกในรายงานว่าไม่ได้ถ่ายภาพ
-
-typecheck ผ่านไม่ได้แปลว่าหน้าตาใช้ได้ งานนี้เคยส่งหน้าที่กว้างล้นจอ การ์ดโหว่ครึ่งแถว และข้อมูลซ้ำสามที่ ทั้งที่ typecheck ผ่าน เพราะไม่ได้ดูภาพก่อนส่ง **งานที่เข้าเกณฑ์ปรับเยอะ ห้ามบอกว่า "เสร็จ" หรือ "สวยขึ้นแล้ว" ถ้ายังไม่ได้เปิดดูภาพหน้าจอของหน้าที่แก้ ทั้ง desktop และมือถือ**
+Take shots when: new page, layout change, add/edit table/form/menu, edit shared `components/ui/`, or user asks. Skip for: text/color/icon/button tweaks, small spacing, API-only (say "no screenshots" in the report). If shots are required, never say "done" before viewing both sizes.
 
 1. `cd apps/web && npx tsc -p .`
-2. ถ่ายภาพแบบ headless (ต้องมี `npm run dev` รันอยู่ ไม่มีหน้าต่างเด้งบนจอผู้ใช้):
-
+2. With `npm run dev` running (no login needed; the test browser answers API calls from `FIXTURES`):
    ```bash
-   node tools/e2e/shots.mjs                      # ทุกหน้า ทั้ง desktop 1920x1080 และมือถือ 390x844
-   node tools/e2e/shots.mjs /dashboard/account   # เฉพาะหน้าที่แก้
+   node tools/e2e/shots.mjs                      # all pages
+   node tools/e2e/shots.mjs /dashboard/account   # one page
    ```
+   `SHOTS_USER=teacher` = ordinary user. New page: add path to `PAGES`; new endpoint: add sample data to `FIXTURES` (include long text + many rows). Never capture or open the user's own screen/browser.
+3. Open every image of the changed pages (`tools/e2e/.out/shots/desktop-*.png`, `mobile-*.png`); write what you see as bullets against the checklist before judging pass.
+4. Problem → fix → re-shoot and re-view until clean.
+5. States needing a click: `SHOTS_NAME=sidebar SHOTS_DO='document.querySelector("[data-slot=sidebar-trigger]").click()' node tools/e2e/shots.mjs /dashboard` (`SHOTS_DO` = JS run before the shot, `SHOTS_NAME` = filename suffix). List unshot states in the report.
 
-   สคริปต์ไม่ต้องเข้าสู่ระบบ: เบราว์เซอร์ทดสอบดักคำขอ API แล้วตอบด้วยข้อมูลตัวอย่างใน `FIXTURES` ของสคริปต์ (ไม่แตะ PCSHS Data Center ฐานข้อมูล หรือโค้ดของแอป) ดูแบบผู้ใช้ทั่วไปด้วย `SHOTS_USER=teacher`
-   หน้าใหม่: เพิ่ม path ใน `PAGES` และถ้าเรียก endpoint ใหม่ให้เพิ่มข้อมูลตัวอย่างใน `FIXTURES` (ขาดแล้วสคริปต์จะรายงาน) ข้อมูลตัวอย่างควรมีทั้งกรณีข้อความยาวและรายการหลายแถว
-   ห้ามถ่ายภาพจอของผู้ใช้ หรือสั่งเบราว์เซอร์ของผู้ใช้เปิดหน้าต่างเอง
+Checklist: empty gaps/overtall cards (unknown-count lists: `grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]`) · duplicate info on one screen (incl. top bar/sidebar) · first thing seen is what the user came for · legible (no text on translucent-over-color) · same-kind items equal size/color · edges aligned · overflow/clipping/overlap · no jargon · a teacher opening it first time knows what to do.
 
-3. **เปิดภาพทุกใบของหน้าที่แก้ด้วยเครื่องมืออ่านไฟล์** (`tools/e2e/.out/shots/desktop-*.png` และ `mobile-*.png`) แล้วรีวิวตามรายการด้านล่าง เขียนสิ่งที่เห็นออกมาเป็นข้อๆ ก่อนตัดสินว่าผ่าน
-4. เจอปัญหาให้แก้ แล้วถ่ายใหม่และเปิดดูอีกรอบ วนจนไม่มีข้อไหนตก ไม่ส่งงานที่ "แก้แล้วแต่ยังไม่ได้ดูซ้ำ"
-5. สถานะที่ต้องกดก่อนจึงเห็น (ฟอร์ม เมนูที่กางออก แผงเมนูมือถือ) ถ่ายด้วย `SHOTS_DO` (โค้ด JS ที่รันก่อนถ่าย) กับ `SHOTS_NAME` (คำต่อท้ายชื่อไฟล์) เช่น `SHOTS_NAME=sidebar SHOTS_DO='document.querySelector("[data-slot=sidebar-trigger]").click()' node tools/e2e/shots.mjs /dashboard` สถานะไหนที่ไม่ได้ถ่ายให้ระบุในรายงาน
+## Wrap up
 
-### รายการรีวิวภาพ (ถามตัวเองทีละข้อ)
-
-- **พื้นที่ว่าง**: มีการ์ดที่ของกองอยู่ซ้ายแล้วขวาโล่งไหม มีการ์ดที่สูงกว่าเนื้อหามากไหม รายการที่จำนวนไม่แน่นอนให้ใช้ `grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]` เพื่อให้ยืดเต็มแถวเสมอ อย่าใช้จำนวนคอลัมน์ตายตัวกับของที่อาจมีชิ้นเดียว
-- **ข้อมูลซ้ำ**: ชื่อ โรงเรียน บทบาท หรือตัวเลขเดียวกัน ปรากฏเกินหนึ่งที่ในจอเดียวไหม (นับแถบบนและ sidebar ด้วย) ซ้ำให้ตัด
-- **ลำดับความสำคัญ**: สิ่งแรกที่สายตาเห็นคือสิ่งที่ผู้ใช้มาหน้านี้เพื่อดูหรือเปล่า ของที่ใช้ได้ต้องมาก่อนของที่ใช้ไม่ได้
-- **อ่านออกไหม**: ตัวอักษรและไอคอนตัดกับพื้นชัดหรือเปล่า ห้ามวางตัวอักษรบนพื้นโปร่งแสงที่ซ้อนพื้นสี (เช่น ปุ่มขาวโปร่งบนพื้นน้ำเงิน) ของที่ต้องอ่านหรือกดบนพื้นสีเข้มให้ใช้แผ่นขาวทึบตัวอักษรเข้ม
-- **ความสม่ำเสมอ**: ของชนิดเดียวกันสูง กว้าง โค้ง และสีเท่ากันไหม (ปุ่มในแถบเดียวกัน ไทล์ในตารางเดียวกัน) ไอคอนใช้สีหลักสีเดียว ไม่ใส่หลายสีโดยไม่มีความหมาย
-- **ห้ามเบี้ยว**: ไล่ขอบซ้ายและขอบขวาจากบนลงล่างตามหัวข้อ "ห้ามเบี้ยว" ด้านบน
-- **ล้นและถูกตัด**: มีอะไรหลุดขอบจอ ถูกตัดกลางคำ หรือซ้อนทับกันไหม ทั้งสองขนาดจอ
-- **ภาษา**: มีรหัสหรือศัพท์เทคนิคโผล่ให้ผู้ใช้ทั่วไปเห็นไหม
-- **มุมมองผู้ใช้**: ถ้าเป็นครูที่เปิดหน้านี้ครั้งแรก จะรู้ไหมว่าต้องทำอะไรต่อ
-
-## รายงานผล
-
-บอกตามจริง: ถ่ายและเปิดดูหน้าไหน ขนาดจอไหนแล้ว เห็นอะไร แก้อะไรหลังดู และอะไรที่ยังไม่ได้ดู
-
-## เมื่อเสร็จ
-
-อัปเดต "สถานะปัจจุบัน" ของหัวข้อที่เกี่ยวข้องใน `CONVENTIONS.md`
+Report honestly: which pages, which sizes, what you saw, what you fixed, what you did not view. If UI behavior changed, update "สถานะปัจจุบัน" in `docs/conventions/12-ui.md` 12.3.

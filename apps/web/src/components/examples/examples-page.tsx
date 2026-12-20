@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Inbox, NotebookPen, Pencil, Plus, School, Trash2, type LucideIcon } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Inbox, NotebookPen, Pencil, Plus, School, Trash2, type AppIcon } from "@/components/ui/icons";
 import {
   EXAMPLE_DETAIL_MAX_LENGTH,
   EXAMPLE_STATUSES,
@@ -57,7 +57,7 @@ const ALL_STATUSES = "all";
 const ALL_SCHOOLS = "";
 
 type ScopeConfig = {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: string;
   /** สิทธิ์ที่ใช้แก้/ลบรายการในหน้านี้ (mine ใช้สิทธิ์ example เดิม ส่วนผู้จัดการแก้/ลบได้ทุกแถวในขอบเขตของตน) */
   manage: Resource;

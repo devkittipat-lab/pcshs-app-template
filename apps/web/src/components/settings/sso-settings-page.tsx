@@ -7,7 +7,7 @@ import {
   CircleAlert,
   CircleCheck,
   CircleMinus,
-  CircleX,
+  XCircle,
   Copy,
   Database,
   FlaskConical,
@@ -18,7 +18,7 @@ import {
   Fingerprint,
   Layers,
   ListChecks,
-  LockKeyhole,
+  Lock,
   LogIn,
   Mail,
   Pencil,
@@ -29,8 +29,8 @@ import {
   ShieldCheck,
   TriangleAlert,
   UserRound,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import {
   DATA_LEVELS,
   DATA_LEVEL_LABELS,
@@ -65,7 +65,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApiResult } from "@/lib/api-client";
@@ -90,10 +90,10 @@ function problemMessage(problem: ProblemDetails | null): string {
   return problem.detail ?? problem.title;
 }
 
-const STATUS_STYLE: Record<SsoCheckStatus, { icon: LucideIcon; tile: string; badge: "success" | "warning" | "destructive" | "outline"; label: string }> = {
+const STATUS_STYLE: Record<SsoCheckStatus, { icon: AppIcon; tile: string; badge: "success" | "warning" | "destructive" | "outline"; label: string }> = {
   ok: { icon: CircleCheck, tile: "bg-success-bright/18 text-success-bright", badge: "success", label: "ผ่าน" },
   warn: { icon: TriangleAlert, tile: "bg-warning/14 text-warning", badge: "warning", label: "ควรตรวจ" },
-  fail: { icon: CircleX, tile: "bg-destructive/10 text-destructive", badge: "destructive", label: "ไม่ผ่าน" },
+  fail: { icon: XCircle, tile: "bg-destructive/10 text-destructive", badge: "destructive", label: "ไม่ผ่าน" },
   skipped: { icon: CircleMinus, tile: "bg-muted text-muted-foreground", badge: "outline", label: "ข้าม" },
 };
 
@@ -101,7 +101,7 @@ const STATUS_STYLE: Record<SsoCheckStatus, { icon: LucideIcon; tile: string; bad
  * คำอธิบายของแต่ละ scope: ได้ข้อมูลอะไร (ชื่อ field ใน session ของแอปนี้) และระบบงานนำไปใช้ต่อได้อย่างไร
  * เพิ่ม scope ใหม่ใน SSO_SCOPES (apps/api) แล้วให้เพิ่มคำอธิบายที่นี่ด้วย
  */
-const SCOPE_INFO: Record<string, { icon: LucideIcon; data: string; fields: string; uses: string[] }> = {
+const SCOPE_INFO: Record<string, { icon: AppIcon; data: string; fields: string; uses: string[] }> = {
   openid: {
     icon: Fingerprint,
     data: "รหัสผู้ใช้ที่ไม่ซ้ำและไม่เปลี่ยน",
@@ -133,7 +133,7 @@ const SCOPE_INFO: Record<string, { icon: LucideIcon; data: string; fields: strin
     uses: ["ให้สิทธิ์เมนูตามบทบาทได้จากหน้า \"สิทธิ์การเข้าถึงเมนู\"", "แสดงป้ายบทบาท และปรับเนื้อหาหน้าให้เหมาะกับบทบาท คนที่ยังไม่อยู่ในทะเบียนได้รายการว่าง"],
   },
   permissions: {
-    icon: LockKeyhole,
+    icon: Lock,
     data: "สิทธิ์รายระบบงาน (เผื่อไว้ ตอนนี้ระบบกลางส่งค่าว่าง)",
     fields: "permissions",
     uses: ["ตอนนี้สิทธิ์ในแอปนี้ตั้งที่หน้า \"สิทธิ์การเข้าถึงเมนู\" และ \"กำหนดผู้ดูแล\"", "API ตรวจสิทธิ์ทุกคำขอก่อนอ่านหรือแก้ข้อมูล"],
@@ -172,7 +172,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
  * หนึ่งแถวของค่าที่ตั้งไว้: ไอคอน ชื่อ ชื่อตัวแปรใน .env ที่ต้องแก้ และค่า
  * align_top: ค่าที่สูงหลายบรรทัด ให้ชื่อชิดบนตรงกับไอคอน (ไม่ลอยกลางแถว)
  */
-function SettingRow({ icon: Icon, label, env_name, align_top = false, children }: { icon: LucideIcon; label: string; env_name?: string; align_top?: boolean; children: ReactNode }) {
+function SettingRow({ icon: Icon, label, env_name, align_top = false, children }: { icon: AppIcon; label: string; env_name?: string; align_top?: boolean; children: ReactNode }) {
   return (
     <div className="flex gap-3 py-3.5">
       <span className={ICON_TILE}>
@@ -199,7 +199,7 @@ function CopyableValue({ value, label }: { value: string; label: string }) {
 }
 
 /** การ์ดสรุปด้านบน: ไอคอน หัวข้อ ค่า และป้ายสถานะ */
-function SummaryCard({ icon: Icon, label, value, tone = "primary", children }: { icon: LucideIcon; label: string; value: string; tone?: "primary" | "success" | "warning" | "destructive"; children?: ReactNode }) {
+function SummaryCard({ icon: Icon, label, value, tone = "primary", children }: { icon: AppIcon; label: string; value: string; tone?: "primary" | "success" | "warning" | "destructive"; children?: ReactNode }) {
   const tile = {
     primary: "bg-primary/10 text-primary",
     success: "bg-success-bright/18 text-success-bright",
@@ -430,7 +430,7 @@ function DataApiResult({ check }: { check: SsoDataApiCheck }) {
   if (check.status === "fail") {
     return (
       <Alert variant="destructive">
-        <CircleX aria-hidden="true" />
+        <XCircle aria-hidden="true" />
         <AlertTitle>{check.title}</AlertTitle>
         <AlertDescription>
           <p className="mb-0! break-words">{check.detail}</p>

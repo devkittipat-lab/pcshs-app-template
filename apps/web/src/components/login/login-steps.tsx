@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, KeyRound, MousePointerClick, Undo2 } from "lucide-react";
+import { ChevronDown, KeyRound, MousePointerClick, Undo2 } from "@/components/ui/icons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CENTRAL_NAME } from "@/lib/app-info";
 

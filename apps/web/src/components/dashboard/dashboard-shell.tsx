@@ -67,7 +67,7 @@ function PageContent({ children }: { children: ReactNode }) {
     scroller_ref.current?.scrollTo({ top: 0 });
   }, [pathname]);
   return (
-    <div ref={scroller_ref} className="flex flex-1 flex-col overflow-x-clip bg-background md:min-h-0 md:overflow-y-auto md:overscroll-contain md:rounded-2xl md:shadow-md">
+    <div ref={scroller_ref} className="flex flex-1 flex-col overflow-x-clip bg-page md:min-h-0 md:overflow-y-auto md:overscroll-contain md:rounded-2xl md:shadow-md">
       <div key={pathname} className={`flex flex-1 flex-col gap-4 p-4 sm:p-6 ${FADE_IN}`}>
         {children}
       </div>

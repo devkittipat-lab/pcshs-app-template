@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "@/components/ui/icons";
 import { about_schema, type AboutContact, type AboutInfo, type AboutLink, type AboutRelease } from "@pcshs/shared";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";

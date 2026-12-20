@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CircleAlert, Clock, Crown, Inbox, Info, Plus, School, Settings, Trash2, TriangleAlert, UserCog, type LucideIcon } from "lucide-react";
+import { Building2, CircleAlert, Clock, Crown, Inbox, Info, Plus, School, Settings, Trash2, TriangleAlert, UserCog, type AppIcon } from "@/components/ui/icons";
 import type { ManagerCandidateList, ProblemDetails } from "@pcshs/shared";
 import { useAccess } from "@/components/dashboard/access-provider";
 import { PageHeader } from "@/components/page-header";
@@ -58,7 +58,7 @@ type LevelConfig = {
   name: string;
   /** ชื่อสั้นบนจอแคบ */
   short: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** ระดับนี้เห็นข้อมูลอะไร */
   description: string;
   /** หัวคอลัมน์โรงเรียน */

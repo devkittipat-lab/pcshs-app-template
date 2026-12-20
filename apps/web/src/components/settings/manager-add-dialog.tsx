@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, CircleAlert, Mail, Plus, School, Search, TriangleAlert, UserRound, Users } from "lucide-react";
+import { Check, CircleAlert, Mail, Plus, School, Search, TriangleAlert, UserRound, Users } from "@/components/ui/icons";
 import { add_manager_schema, MANAGER_CANDIDATE_LIMIT, type ManagerCandidate, type ManagerCandidateList, type ProblemDetails } from "@pcshs/shared";
 import { Spinner } from "@/components/spinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { alert } from "@/lib/alert";
 import type { ApiResult } from "@/lib/api-client";
 import { spaceDev } from "@/lib/format";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /**
  * กล่องเพิ่มผู้ดูแล ใช้ร่วมกันทุกระดับ (ผู้จัดการโรงเรียน / ผู้จัดการกลุ่ม / Dev) ที่หน้ากำหนดผู้ดูแล (managers-page.tsx)

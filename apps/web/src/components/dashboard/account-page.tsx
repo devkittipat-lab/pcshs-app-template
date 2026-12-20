@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ACCESS_ACTIONS, LOCAL_RESOURCES, type Resource } from "@pcshs/shared";
-import { ChevronDown, Clock, ExternalLink, Info, LifeBuoy, Lock, Mail, School, ShieldCheck, Timer, Wrench, type LucideIcon } from "lucide-react";
+import { ChevronDown, Clock, ExternalLink, Info, LifeBuoy, Lock, Mail, School, ShieldCheck, Timer, Wrench, type AppIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,7 +37,7 @@ function sortActions(actions: readonly string[]): string[] {
   return [...actions].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
 }
 
-function InfoRow({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: string; value: string; hint?: string }) {
+function InfoRow({ icon: Icon, label, value, hint }: { icon: AppIcon; label: string; value: string; hint?: string }) {
   return (
     <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">

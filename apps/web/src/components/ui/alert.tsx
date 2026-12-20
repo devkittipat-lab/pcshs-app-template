@@ -1,21 +1,24 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-xl border border-transparent px-3.5 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-card text-card-foreground",
+        default: "bg-muted/60 text-card-foreground",
         destructive:
-          "border-destructive/30 bg-destructive/5 text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-        // สีสถานะ (เพิ่มเอง ไม่ใช่ของ shadcn)
+          "bg-tint-destructive text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // สีสถานะ (เพิ่มเอง ไม่ใช่ของ shadcn) พื้นเป็นสีทึบ --tint-* ไม่ใช่สีโปร่งแสง จะได้ไม่ตุ่นเมื่ออยู่บนพื้นหน้าเว็บ (ผู้ใช้ขอ 2026-12-11)
         success:
-          "border-success-bright/50 bg-success-bright/12 text-success *:data-[slot=alert-description]:text-success/90 *:[svg]:text-success-bright",
+          "bg-tint-success text-success *:data-[slot=alert-description]:text-success/90 *:[svg]:text-success-bright",
+        // warning = ส้มสด เตือนที่ต้องทำอะไรสักอย่าง · caution = เหลือง เตือนเบาที่ควรรู้ (ผู้ใช้กำหนด 2026-12-08)
         warning:
-          "border-warning/35 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning/90 *:[svg]:text-current",
-        info: "border-info/30 bg-info/8 text-info *:data-[slot=alert-description]:text-info/90 *:[svg]:text-current",
+          "bg-tint-warning text-warning *:data-[slot=alert-description]:text-warning/95 *:[svg]:text-warning-bright",
+        caution:
+          "bg-tint-caution text-caution *:data-[slot=alert-description]:text-caution/95 *:[svg]:text-caution-bright",
+        info: "bg-tint-info text-info *:data-[slot=alert-description]:text-info/90 *:[svg]:text-current",
       },
     },
     defaultVariants: {

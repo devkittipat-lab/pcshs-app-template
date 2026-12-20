@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Inbox, Search, ShieldAlert } from "lucide-react";
+import { CircleAlert, Inbox, Search, ShieldAlert } from "@/components/ui/icons";
 import { THREAT_LABELS, type LogFilter, type RequestLog } from "@pcshs/shared";
 import { Loading, Spinner } from "@/components/spinner";
 import { Badge } from "@/components/ui/badge";

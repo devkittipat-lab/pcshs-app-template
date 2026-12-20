@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, CircleAlert, CircleCheck, Clock, Cpu, Database, HardDrive, MemoryStick, RefreshCw, ScrollText, Server, ShieldAlert, type LucideIcon } from "lucide-react";
+import { Activity, CircleAlert, CircleCheck, Clock, Cpu, Database, HardDrive, MemoryStick, RefreshCw, ScrollText, Server, ShieldAlert, type AppIcon } from "@/components/ui/icons";
 import { LOG_RETENTION_DAYS, type ServerStatusResponse, type StatusComponent, type StatusComponentHistory, type StatusDay } from "@pcshs/shared";
 import { PageHeader } from "@/components/page-header";
 import { FADE_IN, Loading, Spinner } from "@/components/spinner";
@@ -84,7 +84,7 @@ function meterTone(percent: number): string {
   return "";
 }
 
-function Meter({ icon: Icon, title, percent, value, rows }: { icon: LucideIcon; title: string; percent: number | null; value: string; rows: Array<[string, string]> }) {
+function Meter({ icon: Icon, title, percent, value, rows }: { icon: AppIcon; title: string; percent: number | null; value: string; rows: Array<[string, string]> }) {
   return (
     <Card>
       <CardContent className="grid gap-3">

@@ -333,7 +333,7 @@ async function addSchoolEvent(school_id: string, title: string, date: string) {
 |---|---|---|
 | 1 | `packages/shared/src/permissions.ts` | เพิ่ม `"leave"` ใน `RESOURCES` (และ `GRANTABLE_ACTIONS` หรือ `ROLE_ACCESS` ตามแบบที่เลือกในหัวข้อ 3) |
 | 2 | `packages/shared/src/leave.ts` (ลอก `examples.ts`) | zod schema ของข้อมูลเข้า และ type ที่ API ส่งออก export ต่อใน `index.ts` |
-| 3 | `packages/db/src/schema/public/leave.ts` (ลอก `examples.ts`) | ตาราง มี `school_id` และ index แล้ว `pnpm db:push` **ถามเจ้าของโปรเจกต์ก่อนว่าตารางอยู่หมวด (schema) ไหน** |
+| 3 | `packages/db/src/schema/<schema ของระบบงาน>/<ตัวย่อ>_<ชื่อ>.ts` (ลอกรูปแบบจาก `public/examples.ts`) | ตาราง มี `school_id` และ index แล้ว `pnpm db:push` ระบบงานใหม่เปิด schema ของตัวเองและตั้งชื่อตารางขึ้นต้นด้วยตัวย่อที่ลงทะเบียนใน `tools/check/table-names.json` (ห้ามเพิ่มใน `public` หรือ `auth`) **ถามเจ้าของโปรเจกต์เรื่อง schema และตัวย่อก่อน** ทำตาม skill `new-table` แล้วรัน `npm run check:tables` (ถ้า Data Center มีข้อมูลนั้นอยู่แล้ว เช่น การลาของบุคลากร ให้ดึงจาก API ข้อมูลแทน ไม่สร้างตาราง) |
 | 4 | `apps/api/src/modules/leave/` (ลอก `modules/examples`) | repository / service / routes ใช้ `requireAccess` และ `currentSchoolId` ทุกเส้นทาง แล้วผูก router ใน `apps/api/src/index.ts` |
 | 5 | `packages/shared/src/api.ts` และ `apps/api/src/lib/http-error.ts` | ถ้ามีรหัสข้อผิดพลาดใหม่ (เช่น `leave_not_found`) เพิ่มทั้ง 2 ที่ |
 | 6 | `apps/web/src/lib/leave-client.ts` (ลอก `examples-client.ts`) | ฟังก์ชันเรียก API พร้อมตรวจรูปคำตอบ |

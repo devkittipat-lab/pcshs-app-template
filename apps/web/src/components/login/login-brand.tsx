@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Tag } from "lucide-react";
+import { Tag } from "@/components/ui/icons";
 import { APP_NAME, CENTRAL_NAME } from "@/lib/app-info";
 import { CentralStatus } from "./central-status";
 import { Globe } from "./globe";

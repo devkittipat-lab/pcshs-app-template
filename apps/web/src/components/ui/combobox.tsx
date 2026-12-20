@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { cn } from "cn";
-import { CheckIcon, ChevronsUpDownIcon, SearchIcon, XIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CheckIcon, ChevronsUpDownIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 /**
  * Dropdown แบบพิมพ์ค้นหาได้: หน้าตาเหมือน Select แต่เปิดแล้วมีช่องค้นหาอยู่บนรายการ
@@ -22,6 +22,10 @@ export type ComboboxItem = {
   description?: string;
   /** คำค้นเพิ่มที่ไม่แสดงบนจอ */
   keywords?: string;
+  /** ของนำหน้าชื่อในรายการ (เช่น ตราหรือรูปเล็ก) */
+  icon?: React.ReactNode;
+  /** ป้ายท้ายแถวในรายการ (เช่น Badge บอกสถานะของตัวเลือก) ไม่แสดงในช่องที่เลือกแล้ว */
+  badge?: React.ReactNode;
   /** ชื่อกลุ่ม (หัวข้อในรายการ ค้นหาได้) รายการที่ไม่ใส่จะอยู่บนสุดโดยไม่มีหัวข้อ */
   group?: string;
   disabled?: boolean;
@@ -49,7 +53,17 @@ type ComboboxProps = CommonProps & {
   clearable?: boolean;
   /** ของนำหน้าข้อความในช่อง เช่น ไอคอนค้นหา */
   leading?: React.ReactNode;
-  size?: "sm" | "default";
+  /** lg = สูง h-10 เท่ารางแท็บ ใช้กับช่องเลือกที่วางบนหน้า (แถวตัวกรอง ข้างแท็บ) */
+  size?: "sm" | "default" | "lg";
+  /** ให้พิมพ์ค่าที่ไม่อยู่ในรายการได้: ขึ้นรายการ “ใช้ …” ใต้ช่องค้นหา (items เป็นแค่ค่าแนะนำ) ค่าที่เคยใส่ไว้แต่ไม่อยู่ในรายการยังแสดงในช่อง */
+  allow_custom?: boolean;
+  /** ใช้คู่กับ allow_custom: คำที่พิมพ์ยาวเกินนี้ไม่ขึ้นรายการ “ใช้ …” (ให้ช่องเก็บค่าที่ยาวเกินกำหนดไม่ได้) */
+  custom_max_length?: number;
+  /**
+   * ค้นฝั่ง Server: ส่งข้อความในช่องค้นหาออกมาทุกครั้งที่พิมพ์ (ผู้ใช้เรียกหน่วงเวลาเอง) และไม่กรองรายการซ้ำในเครื่อง
+   * items ต้องเป็นผลที่ Server ตอบแล้ว · ปล่อย `value` เป็น null ได้ (ใช้เป็นช่องค้นหาแล้วเติมช่องอื่นเมื่อเลือก)
+   */
+  on_search?: (text: string) => void;
 };
 
 type MultiComboboxProps = CommonProps & {
@@ -58,6 +72,8 @@ type MultiComboboxProps = CommonProps & {
   onChange: (value: string[]) => void;
   /** เลือกได้ไม่เกินกี่รายการ (ไม่กำหนด = ไม่จำกัด) ครบแล้วรายการที่เหลือกดไม่ได้ */
   max_selected?: number;
+  /** lg = สูง h-10 เท่ารางแท็บ ใช้กับช่องเลือกที่วางบนหน้า (แถวตัวกรอง ข้างแท็บ) */
+  size?: "default" | "lg";
 };
 
 function matches(item: ComboboxItem, query: string): boolean {
@@ -88,7 +104,7 @@ const itemLabel = (item: ComboboxItem) => item.label;
 const itemValue = (item: ComboboxItem) => item.value;
 
 const TRIGGER_CLASS =
-  "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent pr-2 pl-2.5 text-left text-sm transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50";
+  "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card pr-2 pl-2.5 text-left text-sm transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50";
 
 const CLEAR_CLASS =
   "absolute top-1/2 right-8 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -121,10 +137,12 @@ function ComboboxPanel({
       disabled={item.disabled || (isItemDisabled?.(item) ?? false)}
       className="relative flex w-full cursor-pointer items-center gap-2 rounded-md py-2 pr-9 pl-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-medium data-disabled:pointer-events-none data-disabled:opacity-50"
     >
+      {item.icon}
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{item.label}</span>
         {item.description ? <span className="truncate text-xs font-normal text-muted-foreground">{item.description}</span> : null}
       </span>
+      {item.badge ? <span className="ml-auto shrink-0">{item.badge}</span> : null}
       <ComboboxPrimitive.ItemIndicator className="pointer-events-none absolute right-3 flex size-4 items-center justify-center text-primary">
         <CheckIcon className="size-4" />
       </ComboboxPrimitive.ItemIndicator>
@@ -182,20 +200,45 @@ function Combobox({
   required = false,
   "aria-invalid": invalid,
   size = "default",
+  allow_custom = false,
+  custom_max_length,
+  on_search,
   className,
 }: ComboboxProps) {
-  const selected = items.find((item) => item.value === value) ?? null;
-  const groups = useMemo(() => groupItems(items), [items]);
+  const [query, set_query] = useState("");
+  const typed = query.trim();
+  // allow_custom: ค่าปัจจุบันที่ไม่อยู่ในรายการและคำที่กำลังพิมพ์ กลายเป็นรายการเพิ่ม
+  const all_items = useMemo<readonly ComboboxItem[]>(() => {
+    if (!allow_custom) return items;
+    const current: ComboboxItem[] = [];
+    const typed_items: ComboboxItem[] = [];
+    if (value && !items.some((item) => item.value === value)) current.push({ value, label: value });
+    // รายการ “ใช้ …” ต่อท้ายรายการจริง (กด Enter แล้วได้รายการที่ตรงก่อน) รายการแบบจัดกลุ่มใส่ไว้ในกลุ่มของตัวเอง
+    if (typed && typed !== value && (custom_max_length === undefined || typed.length <= custom_max_length) && !items.some((item) => item.label === typed)) {
+      typed_items.push({ value: typed, label: `ใช้ “${typed}”`, ...(items.some((item) => item.group) ? { group: "ค่าที่พิมพ์" } : {}) });
+    }
+    return current.length > 0 || typed_items.length > 0 ? [...current, ...items, ...typed_items] : items;
+  }, [allow_custom, custom_max_length, items, value, typed]);
+  const selected = all_items.find((item) => item.value === value) ?? null;
+  const groups = useMemo(() => groupItems(all_items), [all_items]);
 
   return (
     <ComboboxPrimitive.Root<ComboboxItem>
-      items={groups ?? (items as ComboboxItem[])}
+      items={groups ?? (all_items as ComboboxItem[])}
+      {...(allow_custom || on_search
+        ? {
+            onInputValueChange: (text: string) => {
+              if (allow_custom) set_query(text);
+              on_search?.(text);
+            },
+          }
+        : {})}
       value={selected}
       onValueChange={(item) => onChange(item?.value ?? null)}
       isItemEqualToValue={isSameItem}
       itemToStringLabel={itemLabel}
       itemToStringValue={itemValue}
-      filter={matches}
+      filter={on_search ? null : matches}
       autoHighlight
       disabled={disabled}
       required={required}
@@ -206,7 +249,7 @@ function Combobox({
           id={id}
           data-size={size}
           aria-invalid={invalid}
-          className={cn(TRIGGER_CLASS, "py-2 whitespace-nowrap data-[size=default]:h-8 data-[size=sm]:h-7", !selected && "text-muted-foreground")}
+          className={cn(TRIGGER_CLASS, "py-2 whitespace-nowrap data-[size=default]:h-8 data-[size=lg]:h-10 data-[size=sm]:h-7", !selected && "text-muted-foreground")}
         >
           {leading}
           <span className={cn("min-w-0 flex-1 truncate", clearable && selected && "pr-6")}>
@@ -239,6 +282,7 @@ function MultiCombobox({
   disabled = false,
   required = false,
   "aria-invalid": invalid,
+  size = "default",
   className,
 }: MultiComboboxProps) {
   // เรียงตามลำดับที่เลือก และข้าม value ที่ไม่มีในรายการแล้ว
@@ -265,7 +309,7 @@ function MultiCombobox({
           <ComboboxPrimitive.Trigger
             id={id}
             aria-invalid={invalid}
-            className={cn(TRIGGER_CLASS, "h-8 py-2 whitespace-nowrap", selected.length === 0 && "text-muted-foreground")}
+            className={cn(TRIGGER_CLASS, size === "lg" ? "h-10" : "h-8", "py-2 whitespace-nowrap", selected.length === 0 && "text-muted-foreground")}
           >
             <span className={cn("min-w-0 flex-1 truncate", selected.length > 0 && "pr-6")}>
               {selected.length === 0 ? placeholder : `เลือกแล้ว ${selected.length} รายการ`}

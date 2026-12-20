@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Database } from "lucide-react";
-import { cn } from "cn";
+import { Database } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
 /**
  * spinner วงแหวน SVG หมุน (ใช้ในปุ่มหรือข้างข้อความ): ขนาดตาม font-size (1em) สีตามตัวอักษร (currentColor)

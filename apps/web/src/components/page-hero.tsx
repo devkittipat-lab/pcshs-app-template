@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /**
  * แถบหัวหน้าสีน้ำเงิน-ขาว (สีหลักล้วน ตัวอักษรขาว ไม่ไล่เฉดไปสีอื่น) ใช้กับหน้าที่ต้องการหัวเด่น เช่น หน้าแรก

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { UserCog } from "lucide-react";
+import { UserCog } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { alert } from "@/lib/alert";
 import { currentPath, loginPagePath } from "@/lib/login-links";

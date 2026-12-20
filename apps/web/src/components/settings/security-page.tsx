@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, CircleCheck, Globe, Info, KeyRound, RefreshCw, ShieldAlert, ShieldCheck, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, Globe, Info, KeyRound, RefreshCw, ShieldAlert, ShieldCheck, type AppIcon } from "@/components/ui/icons";
 import { THREAT_LABELS, type ThreatSummary } from "@pcshs/shared";
 import { FADE_IN, Loading, Spinner } from "@/components/spinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,7 +17,7 @@ import { RequestLogTable } from "./request-log-table";
 
 const REFRESH_MS = 60_000;
 
-function Stat({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone: "ok" | "alert" | "neutral" }) {
+function Stat({ icon: Icon, label, value, tone }: { icon: AppIcon; label: string; value: string; tone: "ok" | "alert" | "neutral" }) {
   return (
     <Card size="sm">
       <CardContent className="flex items-center gap-3">

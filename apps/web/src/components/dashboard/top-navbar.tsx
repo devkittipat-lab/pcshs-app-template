@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, ChevronDown, LogOut, Search, UserRound } from "lucide-react";
+import { Bell, BellOff, ChevronDown, LogOut, Search, UserRound } from "@/components/ui/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxItem } from "@/components/ui/combobox";

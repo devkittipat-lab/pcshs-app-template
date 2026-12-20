@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays } from "lucide-react";
-import { cn } from "cn";
+import { CalendarDays } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 /**
@@ -118,6 +118,8 @@ type DatePickerProps = {
   max?: string;
   disabled?: boolean;
   className?: string;
+  /** lg = สูง h-10 เท่าช่องเลือกและรางแท็บ ใช้เมื่อวางบนหน้าในแถวเดียวกับช่องเลือก (แถวตัวกรอง) */
+  size?: "default" | "lg";
   "aria-invalid"?: boolean;
 };
 
@@ -128,7 +130,7 @@ function displayDate(value: string): string {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString("th-TH", { dateStyle: "long" });
 }
 
-export function DatePicker({ value, onChange, id, placeholder = "เลือกวันที่", min, max, disabled, className, ...rest }: DatePickerProps) {
+export function DatePicker({ value, onChange, id, placeholder = "เลือกวันที่", min, max, disabled, className, size = "default", ...rest }: DatePickerProps) {
   // Flatpickr ผูกกับช่องซ่อน (เก็บค่า YYYY-MM-DD) ส่วนช่องที่ผู้ใช้เห็นเป็นของ React ทั้งหมด (id, disabled, aria-invalid ทำงานตามปกติ)
   const store_ref = useRef<HTMLInputElement>(null);
   const display_ref = useRef<HTMLInputElement>(null);
@@ -159,6 +161,18 @@ export function DatePicker({ value, onChange, id, placeholder = "เลือก
         // ในหน้าต่าง Dialog: วางปฏิทินไว้ใต้ช่องในหน้าต่างนั้นเอง (ของนอกหน้าต่างกดไม่ได้ขณะหน้าต่างเปิด)
         const in_dialog = display.closest('[role="dialog"]') !== null;
         const sync = (_dates: unknown, _text: unknown, instance: FlatpickrInstance) => showBuddhistYear(instance);
+        // ในหน้าต่าง: ปฏิทินกว้างกว่าคอลัมน์ของช่องได้ ให้เลื่อนไปทางซ้ายพอดีขอบในของหน้าต่าง แล้วเลื่อนหน้าต่างให้เห็นปฏิทินทั้งอัน
+        const fitInDialog = (instance: FlatpickrInstance) => {
+          const dialog = display.closest('[role="dialog"]');
+          if (!dialog) return;
+          requestAnimationFrame(() => {
+            const calendar = instance.calendarContainer;
+            calendar.style.left = "0px";
+            const overflow = calendar.getBoundingClientRect().right - (dialog.getBoundingClientRect().right - 16);
+            if (overflow > 0) calendar.style.left = `${-overflow}px`;
+            calendar.scrollIntoView({ block: "nearest" });
+          });
+        };
         instance_ref.current = flatpickr(store, {
           locale: "th",
           dateFormat: VALUE_FORMAT,
@@ -173,7 +187,10 @@ export function DatePicker({ value, onChange, id, placeholder = "เลือก
           prevArrow: "‹",
           nextArrow: "›",
           onReady: sync,
-          onOpen: sync,
+          onOpen: (dates: unknown, text: unknown, instance: FlatpickrInstance) => {
+            sync(dates, text, instance);
+            fitInDialog(instance);
+          },
           onMonthChange: sync,
           onYearChange: sync,
           onChange: (_dates: unknown, text: string) => on_change_ref.current(text),
@@ -206,7 +223,7 @@ export function DatePicker({ value, onChange, id, placeholder = "เลือก
     return (
       <div className={cn("relative w-full", className)}>
         {icon}
-        <Input id={id} type="date" value={value} onChange={(event) => onChange(event.target.value)} min={min} max={max} disabled={disabled} className="pl-8" {...rest} />
+        <Input id={id} type="date" value={value} onChange={(event) => onChange(event.target.value)} min={min} max={max} disabled={disabled} className={cn("pl-8", size === "lg" && "h-10")} {...rest} />
       </div>
     );
   }
@@ -224,7 +241,7 @@ export function DatePicker({ value, onChange, id, placeholder = "เลือก
         disabled={disabled}
         autoComplete="off"
         aria-haspopup="dialog"
-        className="cursor-pointer pl-8"
+        className={cn("cursor-pointer pl-8", size === "lg" && "h-10")}
         onClick={() => instance_ref.current?.open()}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {

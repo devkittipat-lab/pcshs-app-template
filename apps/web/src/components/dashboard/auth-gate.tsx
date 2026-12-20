@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@pcshs/shared";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "@/components/ui/icons";
 import { Loading } from "@/components/spinner";
 import { ensureSession } from "@/lib/auth-client";
 import { currentPath, loginPagePath } from "@/lib/login-links";

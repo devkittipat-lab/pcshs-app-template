@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, CircleAlert, Info, ListChecks, Lock, Search, ShieldCheck, UserCog, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Info, ListChecks, Lock, Search, ShieldCheck, UserCog, UserRound, Users, X, type AppIcon } from "@/components/ui/icons";
 import {
   ACCESS_ACTION_LABELS,
   APP_MANAGER_LEVELS,
@@ -32,7 +32,7 @@ import { alert } from "@/lib/alert";
 import type { ApiResult } from "@/lib/api-client";
 import { currentPath, loginPagePath } from "@/lib/login-links";
 import { listMenuGrants, searchMenuGrantCandidates, setMenuGrant } from "@/lib/menu-grants-client";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CandidateList } from "./manager-add-dialog";
 
 /**
@@ -72,7 +72,7 @@ const LEVEL_DETAILS: Record<(typeof APP_MANAGER_LEVELS)[number], string> = {
 type MenuRow = {
   key: string;
   title: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   detail: string;
   /** resource ที่ตั้งสิทธิ์จากหน้านี้ได้ ไม่ระบุ = เมนูของระดับผู้จัดการหรือ Dev (ตั้งที่หน้ากำหนดผู้ดูแล) */
   resource?: GrantableResource;
@@ -528,7 +528,7 @@ function StepNumber({ step }: { step: number }) {
 }
 
 /** หัวกลุ่มย่อยในการ์ดซ้าย (บทบาทจากระบบกลาง / ผู้จัดการในแอป) */
-function GroupHeading({ icon: Icon, title, note }: { icon: LucideIcon; title: string; note: string }) {
+function GroupHeading({ icon: Icon, title, note }: { icon: AppIcon; title: string; note: string }) {
   return (
     <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs font-semibold not-first:border-t">
       <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />

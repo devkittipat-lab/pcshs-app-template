@@ -8,6 +8,7 @@
     "dev:api": "pnpm --filter @pcshs/api dev",
     "check": "bash tools/e2e/check.sh",
     "check:dup": "node tools/check/core-duplicates.mjs",
+    "check:tables": "node tools/check/table-names.mjs",
     "build": "pnpm --filter @pcshs/web --filter @pcshs/api build",
     "typecheck": "pnpm -r typecheck",
     "db:up": "docker compose up -d",

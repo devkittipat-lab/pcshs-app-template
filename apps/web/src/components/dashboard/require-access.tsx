@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert } from "@/components/ui/icons";
 import type { AccessAction, Resource } from "@pcshs/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAccess } from "./access-provider";

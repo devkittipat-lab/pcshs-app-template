@@ -1,9 +1,9 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { BRAND_ICONS } from "./brand-icons.data";
 
 /**
  * โลโก้แบรนด์ภายนอก (LINE, Gmail, Google Drive, Social ต่างๆ) สำหรับปุ่มหรือลิงก์ที่พาไปบริการนั้น
- * ไอคอนของระบบเราเองใช้ lucide-react เท่านั้น BrandIcon ใช้เฉพาะเมื่อต้องอ้างถึงแบรนด์ภายนอก
+ * ไอคอนของระบบเราเองใช้ Solar ผ่าน @/components/ui/icons เท่านั้น BrandIcon ใช้เฉพาะเมื่อต้องอ้างถึงแบรนด์ภายนอก
  *
  *   <BrandIcon name="line" />                     สีของแบรนด์ ขนาด 20px
  *   <BrandIcon name="googledrive" className="size-6" />

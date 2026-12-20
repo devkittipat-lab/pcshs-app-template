@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight, type AppIcon } from "@/components/ui/icons";
 import type { AccessAction, Resource } from "@pcshs/shared";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -32,7 +32,7 @@ import type { AppSection, SectionKey } from "./systems";
 /** รายการเมนู: มี items = กลุ่มที่กางได้ (sidebar-07), มี href = ลิงก์, ไม่มีทั้งคู่ = ยังไม่มีหน้ารองรับ (กดไม่ได้ ติดป้ายเร็วๆ นี้) */
 export type NavItem = {
   title: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   href?: string;
   /** สิทธิ์ที่ต้องมีจึงจะเห็นรายการนี้ (ไม่ระบุ = ทุกคนที่เห็นระบบนี้เห็น) กรองด้วย `visibleNav` ใน systems.ts */
   access?: NavAccess;

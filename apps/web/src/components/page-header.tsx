@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import { cn } from "cn";
+import type { AppIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
 /**
  * หัวหน้าแบบมาตรฐานของหน้าในระบบงาน: ไทล์ไอคอน ชื่อหน้า คำอธิบาย และปุ่มหลักด้านขวา
@@ -13,7 +13,7 @@ export function PageHeader({
   children,
   className,
 }: {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: ReactNode;
   description?: ReactNode;
   /** ปุ่มหรือของด้านขวา */
@@ -23,7 +23,7 @@ export function PageHeader({
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-3", className)}>
       <div className="flex min-w-0 items-center gap-3.5">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)]">
+        <span data-active="" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)]">
           <Icon className="size-6" aria-hidden="true" />
         </span>
         <div className="min-w-0">

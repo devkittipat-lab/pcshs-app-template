@@ -33,13 +33,14 @@ import {
   Share2,
   Trash2,
   User,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Loading, Spinner } from "@/components/spinner";
 import { PageHero } from "@/components/page-hero";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Autocomplete, type AutocompleteItem } from "@/components/ui/autocomplete";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { BRAND_NAMES, BrandIcon, brandTitle } from "@/components/ui/brand-icon";
@@ -78,7 +79,9 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FilterPanel } from "@/components/ui/filter-panel";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { ImageViewer } from "@/components/ui/image-viewer";
 import { Input } from "@/components/ui/input";
 import {
   Pagination,
@@ -103,6 +106,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { TimePicker } from "@/components/ui/time-picker";
+import { WeekStrip, type WeekStripDot } from "@/components/ui/week-strip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { alert } from "@/lib/alert";
 
@@ -135,7 +139,7 @@ const SECTIONS = [
   { id: "layout", title: "Card / Tabs / Accordion", icon: LayoutPanelTop },
   { id: "table", title: "ตาราง", icon: Table2 },
   { id: "chart", title: "กราฟ", icon: ChartColumn },
-] as const satisfies ReadonlyArray<{ id: string; title: string; icon: LucideIcon }>;
+] as const satisfies ReadonlyArray<{ id: string; title: string; icon: AppIcon }>;
 
 function toneOf(id: string): string {
   const index = SECTIONS.findIndex((section) => section.id === id);
@@ -239,13 +243,41 @@ const COLOR_TOKENS = [
   { name: "destructive", class_name: "bg-destructive", note: "ลบ ข้อผิดพลาด" },
   { name: "success", class_name: "bg-success", note: "สำเร็จ อนุมัติ" },
   { name: "success-bright", class_name: "bg-success-bright", note: "จุดสถานะ ไอคอน พื้นป้ายสำเร็จ" },
-  { name: "warning", class_name: "bg-warning", note: "เตือน รอดำเนินการ" },
+  { name: "warning", class_name: "bg-warning", note: "เตือน รอดำเนินการ (ส้ม)" },
+  { name: "warning-bright", class_name: "bg-warning-bright", note: "จุดสถานะ ไอคอน พื้นป้ายเตือน" },
+  { name: "caution", class_name: "bg-caution", note: "เตือนเบา ควรรู้ ยังไม่ต้องรีบ (เหลือง)" },
   { name: "info", class_name: "bg-info", note: "ข้อมูลเพิ่มเติม" },
-  { name: "card", class_name: "bg-card", note: "พื้นหน้าและการ์ด" },
+  { name: "card", class_name: "bg-card", note: "การ์ด ช่องกรอก" },
+  { name: "page", class_name: "bg-page", note: "พื้นหลังของหน้า (การ์ดขาวลอยขึ้นมา)" },
+  { name: "group", class_name: "bg-group", note: "ของระดับกลุ่ม จภ. (ม่วง)" },
+  { name: "bone", class_name: "bg-bone", note: "แท่งโครงร่างระหว่างโหลด (Skeleton)" },
   { name: "border", class_name: "bg-border", note: "เส้นขอบ" },
   { name: "foreground", class_name: "bg-foreground", note: "ตัวอักษรหลัก" },
   { name: "muted-foreground", class_name: "bg-muted-foreground", note: "ตัวอักษรรอง" },
 ] as const;
+
+const PEOPLE: readonly AutocompleteItem[] = [
+  { value: "p1", label: "สมชาย ใจดี", description: "ครูกลุ่มสาระคณิตศาสตร์" },
+  { value: "p2", label: "สมหญิง รักเรียน", description: "ครูกลุ่มสาระวิทยาศาสตร์" },
+  { value: "p3", label: "ประเสริฐ มั่นคง", description: "เจ้าหน้าที่ธุรการ" },
+];
+
+function person_suggestions(text: string): readonly AutocompleteItem[] {
+  const query = text.trim();
+  return query ? PEOPLE.filter((item) => item.label.includes(query)) : PEOPLE;
+}
+
+/** จุดสถานะใต้วันของ WeekStrip (วันที่ฐานเป็นวันนี้ ตัวอย่างสมมติ) */
+const WEEK_DOTS: Readonly<Record<string, WeekStripDot>> = (() => {
+  const today = Date.now() + 7 * 3600_000;
+  const day = (offset: number) => new Date(today + offset * 86_400_000).toISOString().slice(0, 10);
+  return { [day(-2)]: "done", [day(-1)]: "pending", [day(0)]: "has", [day(1)]: "has" };
+})();
+
+/** ภาพตัวอย่างของ ImageViewer (SVG แบบ data URL ไม่ต้องมีไฟล์) */
+const VIEWER_SAMPLE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#dbe6fb"/><circle cx="320" cy="200" r="110" fill="#1d4fd8" opacity=".85"/></svg>');
 
 const CHART_TOKENS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
 
@@ -355,6 +387,10 @@ export function ComponentsPage() {
   const [schools_grouped, set_schools_grouped] = useState<string[]>([]);
   const [schools_limited, set_schools_limited] = useState<string[]>([]);
   const [page, set_page] = useState(2);
+  const [person, set_person] = useState("");
+  const [person_open, set_person_open] = useState(false);
+  const [week_day, set_week_day] = useState(() => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10));
+  const [viewer_open, set_viewer_open] = useState(false);
   const [show_done, set_show_done] = useState(true);
   const [sort, set_sort] = useState("newest");
 
@@ -549,10 +585,10 @@ export function ComponentsPage() {
       <Section
         id="icons"
         title="ไอคอนและโลโก้แบรนด์"
-        description="ไอคอนของระบบใช้ lucide-react เท่านั้น BrandIcon ใช้เฉพาะเมื่ออ้างถึงหรือลิงก์ไปบริการภายนอก (LINE, Gmail, Google Drive, Social) ไม่ใช้แทนไอคอนของฟังก์ชันในระบบ"
-        imports={['import { Pencil, Trash2 } from "lucide-react"', 'import { BrandIcon, type BrandName } from "@/components/ui/brand-icon"']}
+        description="ไอคอนของระบบใช้ Solar Icons ผ่านไฟล์เดียว @/components/ui/icons เท่านั้น (ห้าม import จาก @solar-icons/react หรือ lucide-react ตรงๆ) BrandIcon ใช้เฉพาะเมื่ออ้างถึงหรือลิงก์ไปบริการภายนอก (LINE, Gmail, Google Drive, Social) ไม่ใช้แทนไอคอนของฟังก์ชันในระบบ"
+        imports={['import { Pencil, Trash2 } from "@/components/ui/icons"', 'import { BrandIcon, type BrandName } from "@/components/ui/brand-icon"']}
       >
-        <Demo label="ไอคอนของระบบ: lucide-react (ขนาดตามปุ่มอัตโนมัติ หรือกำหนดด้วย size-*)">
+        <Demo label="ไอคอนของระบบ: Solar (Linear) ขนาดตามปุ่มอัตโนมัติ หรือกำหนดด้วย size-*">
           <Plus className="size-5" />
           <Pencil className="size-5" />
           <Trash2 className="size-5 text-destructive" />
@@ -561,7 +597,7 @@ export function ComponentsPage() {
           <Settings className="size-5" />
           <User className="size-5" />
           <Bell className="size-5 text-primary" />
-          <span className="text-sm text-muted-foreground">ดูรายชื่อทั้งหมดที่ lucide.dev/icons</span>
+          <span className="text-sm text-muted-foreground">เลือกเพิ่มจาก solar-icons.dev/icons แล้วเพิ่มบรรทัดใน icons.tsx (ไอคอนเมนูและหัวหน้าห่อด้วย withActive)</span>
         </Demo>
         <Demo label={`BrandIcon: โลโก้แบรนด์ ${BRAND_NAMES.length} รายการ (ชื่อใต้รูปคือค่าที่ใส่ใน name)`} className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7 min-[1700px]:grid-cols-9">
           {BRAND_NAMES.map((name) => (
@@ -611,6 +647,8 @@ export function ComponentsPage() {
         imports={[
           'import { Input } from "@/components/ui/input"',
           'import { Textarea } from "@/components/ui/textarea"',
+          'import { Autocomplete } from "@/components/ui/autocomplete"',
+          'import { FilterPanel } from "@/components/ui/filter-panel"',
           'import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup } from "@/components/ui/field"',
         ]}
       >
@@ -649,6 +687,40 @@ export function ComponentsPage() {
             <Textarea id="kit-detail" rows={3} placeholder="อธิบายเพิ่มเติม" />
           </Field>
         </FieldGroup>
+        <Demo label="Autocomplete: พิมพ์อิสระ มีรายการแนะนำ (ต่างจาก Combobox ที่ต้องเลือกจากรายการ) ลองพิมพ์ “สม”" className="grid items-start gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="kit-person">ชื่อผู้ติดต่อ</FieldLabel>
+            <Autocomplete
+              id="kit-person"
+              value={person}
+              onChange={set_person}
+              items={person_suggestions(person)}
+              onPick={(item) => set_person(item.label)}
+              onOpenChange={set_person_open}
+              status={person_suggestions(person).length === 0 && person_open ? "ไม่พบรายชื่อที่ตรงกัน" : null}
+              placeholder="พิมพ์ชื่อ"
+            />
+            <FieldDescription>ค่าในช่องคือข้อความที่พิมพ์ เลือกรายการแล้วผู้เรียกเติมช่องเองผ่าน onPick</FieldDescription>
+          </Field>
+        </Demo>
+        <Demo label="FilterPanel: แผงตัวกรองของรายการ วางในการ์ด (ช่องเลือกข้างในใช้ size=&quot;lg&quot; ช่องค้นหาใส่ h-10)" className="block">
+          <FilterPanel className="sm:grid-cols-3">
+            <Select items={TERMS} defaultValue="1">
+              <SelectTrigger size="lg" className="w-full" aria-label="ภาคเรียน">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TERMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <DatePicker value={date} onChange={set_date} size="lg" />
+            <Input type="search" placeholder="ค้นหาจากชื่อหรือเลขที่" className="h-10" aria-label="ค้นหา" />
+          </FilterPanel>
+        </Demo>
       </Section>
 
       <Section
@@ -862,8 +934,12 @@ export function ComponentsPage() {
           'import { DatePicker } from "@/components/ui/date-picker"',
           'import { TimePicker } from "@/components/ui/time-picker"',
           'import { Slider } from "@/components/ui/slider"',
+          'import { WeekStrip } from "@/components/ui/week-strip"',
         ]}
       >
+        <Demo label="WeekStrip: แถบเลือกวันแบบสัปดาห์ (ใช้กับหน้าที่ดูข้อมูลทีละวัน จุดใต้วันบอกสถานะ)" className="block">
+          <WeekStrip value={week_day} onChange={set_week_day} dots={WEEK_DOTS} />
+        </Demo>
         <div className="grid gap-6 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="kit-date">วันที่เริ่ม (DatePicker)</FieldLabel>
@@ -909,6 +985,7 @@ export function ComponentsPage() {
           'import { Sheet, SheetTrigger, SheetContent, … } from "@/components/ui/sheet"',
           'import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"',
           'import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"',
+          'import { ImageViewer } from "@/components/ui/image-viewer"',
         ]}
       >
         <Demo label="กดเพื่อเปิด">
@@ -973,6 +1050,10 @@ export function ComponentsPage() {
             </TooltipTrigger>
             <TooltipContent>การแจ้งเตือน</TooltipContent>
           </Tooltip>
+          <Button variant="outline" onClick={() => set_viewer_open(true)}>
+            ImageViewer ดูภาพเต็มจอ
+          </Button>
+          {viewer_open ? <ImageViewer src={VIEWER_SAMPLE} title="ภาพตัวอย่าง" download_name="ภาพตัวอย่าง.svg" onClose={() => set_viewer_open(false)} /> : null}
         </Demo>
       </Section>
 
@@ -1036,7 +1117,7 @@ export function ComponentsPage() {
             ข้อความต้องรับทราบ
           </Button>
         </Demo>
-        <Demo label="Alert (default / info / success / warning / destructive)" className="grid gap-3 sm:grid-cols-2">
+        <Demo label="Alert (default / info / success / warning / caution / destructive)" className="grid gap-3 sm:grid-cols-2">
           <Alert variant="info">
             <Info />
             <AlertTitle>เปิดรับคำขอถึงวันที่ 30 กันยายน</AlertTitle>
@@ -1051,6 +1132,11 @@ export function ComponentsPage() {
             <TriangleAlert />
             <AlertTitle>มี 5 รายการรอตรวจเกิน 3 วัน</AlertTitle>
             <AlertDescription>ตรวจให้เสร็จก่อนปิดภาคเรียน</AlertDescription>
+          </Alert>
+          <Alert variant="caution">
+            <Info />
+            <AlertTitle>ข้อมูลล่าสุดอาจยังไม่ครบ</AlertTitle>
+            <AlertDescription>เตือนเบา: ควรรู้ ยังไม่ต้องรีบทำอะไร (caution)</AlertDescription>
           </Alert>
           <Alert variant="destructive">
             <CircleAlert />
@@ -1073,7 +1159,11 @@ export function ComponentsPage() {
             รอตรวจ
           </Badge>
           <Badge variant="destructive">ไม่อนุมัติ</Badge>
+          <Badge variant="caution">ควรรู้</Badge>
           <Badge variant="info">ข้อมูล</Badge>
+          <Badge variant="soft">ชั้น ม.4</Badge>
+          <Badge variant="neutral">ห้อง 1</Badge>
+          <Badge variant="group">กลุ่ม จภ.</Badge>
           <Badge>สีหลัก</Badge>
           <Badge variant="secondary">รอง</Badge>
           <Badge variant="outline">ฉบับร่าง</Badge>
