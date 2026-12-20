@@ -21,6 +21,7 @@ import {
   LockKeyhole,
   LogIn,
   Mail,
+  Pencil,
   RefreshCw,
   School,
   Server,
@@ -31,15 +32,23 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  DATA_LEVELS,
   DATA_LEVEL_LABELS,
-  EXT_ALWAYS_FIELDS,
+  DATA_LEVEL_SHORT,
+  EXT_DATASETS,
+  EXT_DATASET_CODES,
+  EXT_DATASET_GROUPS,
+  EXT_DATASET_GROUP_LABELS,
   EXT_DATASET_LABELS,
   EXT_FIELD_TIER_LABELS,
   EXT_FIELD_TIERS,
   datasetHasFields,
+  extAlwaysFields,
   extFieldGroup,
+  extFieldWritable,
   highestTier,
   isSsoErrorCode,
+  type ExtDatasetGroup,
   type ExtFieldTier,
   type ProblemDetails,
   type SsoCheckResult,
@@ -52,6 +61,7 @@ import {
 import { useAccess } from "@/components/dashboard/access-provider";
 import { FADE_IN, Loading, Spinner } from "@/components/spinner";
 import { PageHeader } from "@/components/page-header";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -236,8 +246,8 @@ const HOW_TO_STEPS: Array<{ title: string; detail: string }> = [
       `กด "สร้าง secret ใหม่" ที่เมนู "${ACCESS_MENU}" (ค่าเดิมใช้ไม่ได้ทันที ทั้งการเข้าสู่ระบบและ API ข้อมูล) ดาวน์โหลดไฟล์คู่มือจากหน้าต่างนั้น รัน node tools/setup/core-env.mjs "<ไฟล์>" --force บนเซิร์ฟเวอร์ แล้วรีสตาร์ท API ทันที ระหว่างนั้นผู้ใช้จะเข้าสู่ระบบไม่ได้`,
   },
   {
-    title: "ชุดข้อมูล ช่องข้อมูล และโรงเรียนของข้อมูล",
-    detail: `แอปนี้ดึงข้อมูลชุดไหน ช่องไหน ของโรงเรียนไหนได้ Dev ของ ${CENTRAL_NAME} เป็นผู้กำหนดใน Profile ของระบบนี้ ต้องการเพิ่มให้ติดต่อ Dev ของ ${CENTRAL_NAME} ส่วนสิทธิ์ของผู้ใช้ในแอปนี้ตั้งที่หน้า "กำหนดผู้ดูแล" และ "สิทธิ์การเข้าถึงเมนู"`,
+    title: "ชุดข้อมูล ช่องข้อมูล ระดับ และโรงเรียนของข้อมูล",
+    detail: `แอปนี้ดึงหรือแก้ข้อมูลชุดไหน ช่องไหน ระดับใด (อ่านอย่างเดียว หรือเขียนได้) ของโรงเรียนไหน Dev ของ ${CENTRAL_NAME} เป็นผู้กำหนดใน Profile ของระบบนี้ ต้องการเพิ่มให้ติดต่อ Dev ของ ${CENTRAL_NAME} ส่วนสิทธิ์ของผู้ใช้ในแอปนี้ตั้งที่หน้า "กำหนดผู้ดูแล" และ "สิทธิ์การเข้าถึงเมนู"`,
   },
   { title: "ตรวจอีกครั้ง", detail: 'แก้แล้วกด "ตรวจการเชื่อมต่อ" และ "ตรวจการเชื่อมต่อ API ข้อมูล" อีกครั้ง' },
 ];
@@ -255,17 +265,29 @@ const FAILURE_CAUSES: Record<SsoErrorCode, string> = {
 /** สีป้ายของกลุ่มช่องตามความอ่อนไหว (มีชื่อระดับกำกับทุกแถว ไม่ใช้สีบอกความหมายอย่างเดียว) */
 const TIER_BADGE: Record<ExtFieldTier, "secondary" | "info" | "destructive"> = { general: "secondary", contact: "info", sensitive: "destructive" };
 
-/** กลุ่มช่องที่ได้รับของชุดข้อมูลหนึ่ง แยกแถวตามระดับความอ่อนไหว ข้อมูลอ่อนไหวเป็นสีแดงพร้อมไอคอน */
+/**
+ * ช่องที่ได้รับของชุดข้อมูลหนึ่ง
+ * ชุดที่มีกลุ่มช่อง: แยกแถวตามระดับความอ่อนไหว (ข้อมูลอ่อนไหวเป็นสีแดงพร้อมไอคอน) ถ้าระดับของชุดไม่ใช่ read กลุ่มที่แก้ได้มีไอคอนดินสอ
+ * ชุดที่ไม่มีกลุ่มช่อง: ได้ทุกช่อง แสดงรายชื่อช่องจากทะเบียนชุดข้อมูล
+ */
 function GrantFields({ grant }: { grant: SsoGrant }) {
-  if (!datasetHasFields(grant.dataset)) return <p className="text-xs text-muted-foreground">ได้ทุกช่อง</p>;
+  if (!datasetHasFields(grant.dataset)) {
+    return (
+      <p className="text-xs break-words text-muted-foreground">
+        ได้ทุกช่อง: <span className="font-mono break-words">{EXT_DATASETS[grant.dataset].fields}</span>
+      </p>
+    );
+  }
+  const can_write = grant.level !== "read";
   const groups = grant.fields.flatMap((code) => {
     const group = extFieldGroup(grant.dataset, code);
-    return group ? [{ code, group }] : [];
+    return group ? [{ code, group, writable: can_write && extFieldWritable(grant.dataset, code) }] : [];
   });
+  const has_writable = groups.some((item) => item.writable);
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-xs text-muted-foreground">
-        ได้เสมอ: <span className="font-mono">{EXT_ALWAYS_FIELDS.join(", ")}</span>
+      <p className="text-xs break-words text-muted-foreground">
+        ได้เสมอ: <span className="font-mono">{extAlwaysFields(grant.dataset).join(", ")}</span>
         {groups.length === 0 ? " (ยังไม่ได้รับกลุ่มช่องอื่น)" : null}
       </p>
       {EXT_FIELD_TIERS.map((tier) => {
@@ -278,10 +300,12 @@ function GrantFields({ grant }: { grant: SsoGrant }) {
               {EXT_FIELD_TIER_LABELS[tier]}
             </span>
             <ul className="flex flex-wrap gap-1.5" aria-label={`${EXT_DATASET_LABELS[grant.dataset]} ${EXT_FIELD_TIER_LABELS[tier]}`}>
-              {in_tier.map(({ code, group }) => (
+              {in_tier.map(({ code, group, writable }) => (
                 <li key={code}>
                   <Badge variant={TIER_BADGE[tier]} className="h-auto py-0.5 whitespace-normal" title={group.keys.join(", ")}>
+                    {writable ? <Pencil aria-hidden="true" /> : null}
                     {group.name}
+                    {writable ? <span className="sr-only">(แก้ได้)</span> : null}
                   </Badge>
                 </li>
               ))}
@@ -289,7 +313,103 @@ function GrantFields({ grant }: { grant: SsoGrant }) {
           </div>
         );
       })}
+      {has_writable ? (
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <Pencil className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+          <span>กลุ่มช่องที่มีไอคอนดินสอ ระบบนี้แก้ข้อมูลที่ {CENTRAL_NAME} ได้ กลุ่มอื่นอ่านได้อย่างเดียว</span>
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/** ชุดข้อมูลหนึ่งชุดที่ได้รับ: ชื่อ ระดับ คำอธิบาย เส้นทาง สิ่งที่เขียนได้ (ถ้าได้ระดับเขียน) และช่อง */
+function DatasetCard({ grant }: { grant: SsoGrant }) {
+  const dataset = EXT_DATASETS[grant.dataset];
+  const writes = grant.level !== "read";
+  return (
+    <li className="flex flex-col gap-2 rounded-xl border p-3">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <p className="min-w-0 font-medium break-words">{dataset.name}</p>
+        {dataset.sensitive ? (
+          <Badge variant="destructive" className="shrink-0">
+            <ShieldAlert />
+            ข้อมูลอ่อนไหว
+          </Badge>
+        ) : null}
+      </div>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span>ระดับที่ได้</span>
+        <Badge variant={writes ? "warning" : "secondary"}>
+          {writes ? <Pencil /> : null}
+          {DATA_LEVEL_SHORT[grant.level]}
+        </Badge>
+        <span>{DATA_LEVEL_LABELS[grant.level]}</span>
+      </p>
+      <p className="text-sm break-words text-muted-foreground">{dataset.detail}</p>
+      <code className="w-fit max-w-full rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs break-all">{dataset.path}</code>
+      {writes && dataset.write_detail ? (
+        <div className="flex items-start gap-2 rounded-lg border border-warning/35 bg-warning/10 p-2.5 text-xs text-warning">
+          <Pencil className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-medium">ระบบนี้แก้ข้อมูลที่ {CENTRAL_NAME} ได้</p>
+            <p className="break-words">{dataset.write_detail}</p>
+          </div>
+        </div>
+      ) : null}
+      <GrantFields grant={grant} />
+    </li>
+  );
+}
+
+/** ชุดข้อมูลที่ได้รับ จัดเป็นหมวดตาม EXT_DATASET_GROUPS ตามลำดับ (หมวดที่ไม่มีชุดข้อมูลไม่แสดง) ภายในหมวดเรียงตามทะเบียน EXT_DATASETS */
+function GrantGroups({ grants, checked_at }: { grants: SsoGrant[]; checked_at: string }) {
+  const groups = EXT_DATASET_GROUPS.map((group: ExtDatasetGroup) => ({
+    group,
+    grants: grants
+      .filter((grant) => EXT_DATASETS[grant.dataset].group === group)
+      .sort((a, b) => EXT_DATASET_CODES.indexOf(a.dataset) - EXT_DATASET_CODES.indexOf(b.dataset)),
+  })).filter((item) => item.grants.length > 0);
+  // ชุดข้อมูลน้อย (ไม่เกิน 6 ชุด) เปิดทุกหมวดไว้ให้เห็นเลย ถ้ามากกว่านั้นพับไว้ ป้ายที่หัวหมวดบอกจำนวน ชุดที่เขียนได้ และชุดอ่อนไหว
+  const default_open = grants.length <= 6 ? groups.map((item) => item.group) : [];
+  return (
+    <Accordion key={checked_at} multiple defaultValue={default_open} className="rounded-xl border px-3">
+      {groups.map(({ group, grants: in_group }) => {
+        const write_count = in_group.filter((grant) => grant.level !== "read").length;
+        const sensitive_count = in_group.filter((grant) => EXT_DATASETS[grant.dataset].sensitive || highestTier(grant) === "sensitive").length;
+        return (
+          <AccordionItem key={group} value={group}>
+            <AccordionTrigger className="items-center hover:no-underline">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm font-semibold">{EXT_DATASET_GROUP_LABELS[group]}</span>
+                <Badge variant="secondary" className="tabular-nums">
+                  {in_group.length} ชุด
+                </Badge>
+                {write_count > 0 ? (
+                  <Badge variant="warning" className="tabular-nums">
+                    <Pencil />
+                    เขียนได้ {write_count}
+                  </Badge>
+                ) : null}
+                {sensitive_count > 0 ? (
+                  <Badge variant="destructive" className="tabular-nums">
+                    <ShieldAlert />
+                    อ่อนไหว {sensitive_count}
+                  </Badge>
+                ) : null}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="[&_p:not(:last-child)]:mb-0">
+              <ul className="flex flex-col gap-2 pb-1" aria-label={EXT_DATASET_GROUP_LABELS[group]}>
+                {in_group.map((grant) => (
+                  <DatasetCard key={grant.dataset} grant={grant} />
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        );
+      })}
+    </Accordion>
   );
 }
 
@@ -320,7 +440,11 @@ function DataApiResult({ check }: { check: SsoDataApiCheck }) {
     );
   }
   const { client } = check;
-  const has_sensitive = client.grants.some((grant) => highestTier(grant) === "sensitive");
+  // รหัสชุดที่เทมเพลตรุ่นนี้ยังไม่รู้จักถูกแยกไว้ใน unknown_datasets แล้ว กันไว้อีกชั้นเผื่อ API ส่งมาปน
+  const grants = client.grants.filter((grant) => Object.hasOwn(EXT_DATASETS, grant.dataset));
+  const unknown_datasets = client.unknown_datasets ?? [];
+  const write_count = grants.filter((grant) => grant.level !== "read").length;
+  const has_sensitive = grants.some((grant) => highestTier(grant) === "sensitive" || EXT_DATASETS[grant.dataset].sensitive);
   return (
     <div className="flex flex-col gap-3 rounded-xl border p-3">
       <div className="flex items-start gap-3">
@@ -329,7 +453,9 @@ function DataApiResult({ check }: { check: SsoDataApiCheck }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-medium">เชื่อมต่อได้ และ secret ใช้ได้</p>
-          <p className="text-sm text-muted-foreground">ตอบใน {check.elapsed_ms} ms</p>
+          <p className="text-sm text-muted-foreground">
+            ตอบใน {check.elapsed_ms} ms · ได้รับ {grants.length} ชุดข้อมูล{write_count > 0 ? ` · เขียนได้ ${write_count} ชุด` : ""}
+          </p>
         </div>
         <Badge variant="success">ผ่าน</Badge>
       </div>
@@ -346,33 +472,68 @@ function DataApiResult({ check }: { check: SsoDataApiCheck }) {
             "ทุกโรงเรียนในกลุ่ม"
           )}
         </SettingRow>
-        <SettingRow icon={Layers} label="ชุดข้อมูลและช่องที่ได้รับ" align_top>
-          {client.grants.length === 0 ? (
-            <span className="text-muted-foreground">ยังไม่ได้รับชุดข้อมูลใด ติดต่อ Dev ของ {CENTRAL_NAME}</span>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {client.grants.map((grant) => (
-                <li key={grant.dataset} className="flex flex-col gap-1.5">
-                  <p className="font-medium">
-                    {EXT_DATASET_LABELS[grant.dataset]} <span className="font-normal text-muted-foreground">· {DATA_LEVEL_LABELS[grant.level]}</span>
-                  </p>
-                  <GrantFields grant={grant} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </SettingRow>
       </dl>
+      <div className="flex flex-col gap-2 border-t pt-3">
+        <div className="flex items-start gap-3">
+          <span className={ICON_TILE}>
+            <Layers className="size-[18px]" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">ชุดข้อมูลและช่องที่ได้รับ</p>
+            <p className="text-xs break-words text-muted-foreground">
+              ระดับที่ {CENTRAL_NAME} ให้:{" "}
+              {DATA_LEVELS.map((level, index) => (
+                <span key={level}>
+                  {index > 0 ? " · " : ""}
+                  <span className="font-medium text-foreground">{DATA_LEVEL_SHORT[level]}</span> = {DATA_LEVEL_LABELS[level]}
+                </span>
+              ))}
+            </p>
+          </div>
+        </div>
+        {grants.length === 0 ? (
+          <p className="text-sm text-muted-foreground">ยังไม่ได้รับชุดข้อมูลใด ติดต่อ Dev ของ {CENTRAL_NAME}</p>
+        ) : (
+          <GrantGroups grants={grants} checked_at={check.checked_at} />
+        )}
+      </div>
       <p className="text-xs text-muted-foreground">
-        ช่องที่ไม่ได้รับจะไม่มีในคำตอบเลย โค้ดของระบบงานต้องรับมือกับช่องที่ไม่มีเสมอ ต้องการช่องเพิ่มให้ขอ Dev ของ {CENTRAL_NAME}
+        ช่องที่ไม่ได้รับจะไม่มีในคำตอบเลย โค้ดของระบบงานต้องรับมือกับช่องที่ไม่มีเสมอ ต้องการช่องหรือชุดข้อมูลเพิ่มให้ขอ Dev ของ {CENTRAL_NAME}
       </p>
+      {unknown_datasets.length > 0 ? (
+        <Alert variant="warning">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>มีชุดข้อมูลที่เทมเพลตรุ่นนี้ยังไม่รู้จัก</AlertTitle>
+          <AlertDescription>
+            <p className="break-words">
+              {CENTRAL_NAME} ให้ชุดข้อมูลเหล่านี้กับระบบนี้:{" "}
+              {unknown_datasets.map((code, index) => (
+                <span key={code}>
+                  {index > 0 ? ", " : ""}
+                  <code className="font-mono text-xs">{code}</code>
+                </span>
+              ))}{" "}
+              ต้องอัปเดตเทมเพลตให้เป็นรุ่นล่าสุดก่อนจึงเรียกใช้ได้ (ยังไม่กระทบชุดข้อมูลอื่นและการเข้าสู่ระบบ)
+            </p>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {write_count > 0 ? (
+        <Alert variant="warning">
+          <Pencil aria-hidden="true" />
+          <AlertTitle>ระบบนี้แก้ข้อมูลที่ {CENTRAL_NAME} ได้</AlertTitle>
+          <AlertDescription>
+            ทุกการเขียนถูกบันทึกที่ {CENTRAL_NAME} ในชื่อระบบนี้ (ไม่มีชื่อผู้ใช้ของแอปนี้) ระบบนี้ต้องตรวจสิทธิ์ผู้ใช้เองก่อนเขียนทุกครั้ง
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {has_sensitive ? (
         <Alert variant="warning">
           <ShieldAlert aria-hidden="true" />
           <AlertTitle>ระบบนี้ได้รับข้อมูลอ่อนไหว</AlertTitle>
           <AlertDescription>
-            ช่องระดับข้อมูลอ่อนไหว (เช่น เลขประจำตัวประชาชน วันเกิด สุขภาพ ครอบครัว) อยู่ภายใต้ พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล ห้ามเก็บลงฐานข้อมูลของแอปนี้ ห้าม log
-            และส่งให้หน้าเว็บเฉพาะที่จำเป็นต้องแสดง ถ้าไม่ได้ใช้ ให้ขอ Dev ของ {CENTRAL_NAME} ถอนออก
+            ช่องระดับข้อมูลอ่อนไหว (เช่น เลขประจำตัวประชาชน วันเกิด สุขภาพ ครอบครัว) และชุดข้อมูลอ่อนไหว (ผลการเรียน เวลาเรียน) อยู่ภายใต้ พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล
+            ห้ามเก็บลงฐานข้อมูลของแอปนี้ ห้าม log และส่งให้หน้าเว็บเฉพาะที่จำเป็นต้องแสดง ถ้าไม่ได้ใช้ ให้ขอ Dev ของ {CENTRAL_NAME} ถอนออก
           </AlertDescription>
         </Alert>
       ) : null}
@@ -719,8 +880,8 @@ export function SsoSettingsPage() {
         <CardHeader>
           <CardTitle className="text-lg">API ข้อมูลจาก {CENTRAL_NAME}</CardTitle>
           <CardDescription>
-            เซิร์ฟเวอร์ของแอปนี้ดึงรายชื่อนักเรียน บุคลากร และโรงเรียน ด้วย client_id และ client secret ชุดเดียวกับการเข้าสู่ระบบ เฉพาะชุดข้อมูลและช่องข้อมูลที่ Dev ของ {CENTRAL_NAME} อนุญาต
-            การตรวจนี้เรียกข้อมูลของระบบนี้ (ไม่ใช่ข้อมูลคน) จึงยืนยันได้ว่า client secret ใน .env ยังใช้ได้
+            เซิร์ฟเวอร์ของแอปนี้ดึงข้อมูลจากทะเบียนบุคคล ข้อมูลของโรงเรียน งานวิชาการ และงานบุคคล ด้วย client_id และ client secret ชุดเดียวกับการเข้าสู่ระบบ เฉพาะชุดข้อมูล ช่องข้อมูล และระดับ (อ่านอย่างเดียว หรือแก้ไขได้)
+            ที่ Dev ของ {CENTRAL_NAME} อนุญาต การตรวจนี้เรียกข้อมูลของระบบนี้ (ไม่ใช่ข้อมูลคน) จึงยืนยันได้ว่า client secret ใน .env ยังใช้ได้ และเห็นว่าระบบนี้ได้รับอะไรบ้าง
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

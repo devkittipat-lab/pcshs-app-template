@@ -32,6 +32,12 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   core_field_not_granted: { status: 403, title: "ตัวกรองนี้ต้องใช้ช่องข้อมูลที่ Dev ของ PCSHS Data Center ยังไม่ได้ให้ระบบนี้" },
   core_api_forbidden: { status: 403, title: "ระบบนี้ดูข้อมูลของโรงเรียนนี้จาก PCSHS Data Center ไม่ได้" },
   core_api_rate_limited: { status: 429, title: "ดึงข้อมูลจาก PCSHS Data Center ถี่เกินไป รอสักครู่แล้วลองใหม่" },
+  // รายการที่อ้างถึงไม่มีที่ Data Center หรืออยู่นอกโรงเรียนที่ระบบนี้ได้รับ (เช่น ภาคเรียน เล่มหลักสูตร รายการที่จะแก้หรือลบ)
+  core_data_not_found: { status: 404, title: "ไม่พบข้อมูลนี้ที่ PCSHS Data Center" },
+  // Data Center ตรวจข้อมูลหรือตัวกรองที่ส่งไปแล้วไม่รับ (400 validation_error)
+  core_data_invalid: { status: 400, title: "PCSHS Data Center ไม่รับข้อมูลที่ส่งไป" },
+  // การเขียนขัดกับกติกาของข้อมูลที่ Data Center (เช่น รหัสซ้ำ หรือรายการยังถูกใช้อยู่)
+  core_data_conflict: { status: 409, title: "PCSHS Data Center บันทึกไม่ได้เพราะขัดกับข้อมูลที่มีอยู่" },
   route_not_found: { status: 404, title: "ไม่พบเส้นทางที่ร้องขอ" },
   too_many_attempts: { status: 429, title: "ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่" },
   internal_error: { status: 500, title: "เกิดข้อผิดพลาดภายในระบบ" },

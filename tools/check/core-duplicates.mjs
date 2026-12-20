@@ -19,6 +19,26 @@ const OK_MARK = "core-dup-ok:";
 /** ชื่อตารางที่เป็นทะเบียนของสิ่งที่ระบบกลางเป็นเจ้าของ */
 const TABLE_WORDS =
   /(^|_)(users?|persons?|people|personnel|staffs?|employees?|teachers?|students?|parents?|guardians?|alumni|members?|profiles?|accounts?|schools?|roles?|permissions?|passwords?|credentials?)(_|$)/;
+/**
+ * ชื่อตารางที่คล้ายชุดข้อมูลของ API ข้อมูล (EXT_DATASETS ใน packages/shared/src/core-data.ts)
+ * เป็นรายการ "ควรตรวจ" ไม่ทำให้ล้ม: ชื่อแบบนี้เป็นตารางของระบบงานเองได้ ต้องอ่านนิยามตารางตัดสินว่าเป็นข้อมูลเดียวกับที่ Data Center มีหรือไม่
+ */
+const DATASET_WORDS = [
+  [/(^|_)(calendars?|calendar_events?|holidays?)(_|$)/, "ปฏิทินโรงเรียน (calendar)"],
+  [/(^|_)(terms?|semesters?|academic_years?|periods?)(_|$)/, "ภาคเรียนและคาบเรียน (terms)"],
+  [/(^|_)(venues?|buildings?)(_|$)/, "อาคารและสถานที่ (venues)"],
+  [/(^|_)(classrooms?|homerooms?|advisors?)(_|$)/, "ห้องเรียนและครูที่ปรึกษา (classrooms)"],
+  [/(^|_)(curricul(um|a|ums)|courses?|subjects?)(_|$)/, "คลังหลักสูตรและรายวิชา (courses)"],
+  [/(^|_)(exam_schedules?|exam_items?)(_|$)/, "ตารางสอบ (exam_schedules)"],
+  [/(^|_)(timetables?|class_schedules?)(_|$)/, "ตารางสอน (timetable)"],
+  [/(^|_)(offerings?|sections?)(_|$)/, "รายวิชาที่เปิดสอน (offerings)"],
+  [/(^|_)(grades?|gpa|transcripts?)(_|$)/, "ผลการเรียน (grades) ข้อมูลอ่อนไหว ห้ามเก็บ"],
+  [/(^|_)(attendances?|absences?)(_|$)/, "เวลาเรียน (attendance) ข้อมูลอ่อนไหว ห้ามเก็บ"],
+  [/(^|_)(org_units?|departments?|work_groups?|dormitor(y|ies))(_|$)/, "โครงสร้างโรงเรียน (org_units)"],
+  [/(^|_)(positions?|work_assignments?)(_|$)/, "ตำแหน่งและงานที่รับผิดชอบ (assignments)"],
+  [/(^|_)(licenses?|licences?)(_|$)/, "ใบอนุญาตประกอบวิชาชีพ (licenses)"],
+  [/(^|_)(leaves?|leave_requests?)(_|$)/, "การลาของบุคลากร (leave)"],
+];
 /** ชื่อคอลัมน์ที่ซ้ำกับข้อมูลใน scope */
 const COLUMN_EXACT = new Set([
   "sub", "email", "name", "full_name", "fullname", "first_name", "last_name", "given_name", "family_name", "display_name", "nickname",
@@ -34,6 +54,8 @@ function walk(dir) {
 }
 
 const findings = [];
+/** ชื่อตารางที่คล้ายชุดข้อมูลของ API ข้อมูล (ไม่ทำให้ล้ม) */
+const reviews = [];
 for (const file of walk(SCHEMA_DIR)) {
   const rel = relative(ROOT, file);
   if (rel === OWNER_FILE) continue;
@@ -46,6 +68,9 @@ for (const file of walk(SCHEMA_DIR)) {
       const table = (line.match(/(?:pgTable|\.table)\(\s*["']([a-z0-9_]+)["']/) ?? lines[index + 1]?.match(/^\s*["']([a-z0-9_]+)["']/))?.[1];
       if (table && TABLE_WORDS.test(table) && !allowed(index) && !allowed(index + 1)) {
         findings.push({ rel, line: index + 1, what: `ตาราง "${table}"`, why: "ชื่อเหมือนทะเบียนของข้อมูลที่ระบบกลางเป็นเจ้าของ" });
+      } else if (table && !allowed(index) && !allowed(index + 1)) {
+        const dataset = DATASET_WORDS.find(([pattern]) => pattern.test(table))?.[1];
+        if (dataset) reviews.push({ rel, line: index + 1, what: `ตาราง "${table}"`, why: `ชื่อคล้ายชุดข้อมูล ${dataset} ของ API ข้อมูล` });
       }
     }
     // คอลัมน์: `  ชื่อ: text()...` (ชนิดข้อมูลของ drizzle ตามด้วยวงเล็บ)
@@ -56,8 +81,13 @@ for (const file of walk(SCHEMA_DIR)) {
   });
 }
 
+if (reviews.length > 0) {
+  console.log(`ควรตรวจ ${reviews.length} จุด: ชื่อตารางคล้ายชุดข้อมูลที่ดึงจาก API ข้อมูลของระบบกลางได้ (CONVENTIONS 6.6.5)`);
+  for (const item of reviews) console.log(`  - ${item.rel}:${item.line}  ${item.what}: ${item.why}`);
+  console.log(`  ถ้าเป็นข้อมูลเดียวกับที่ระบบกลางมี ให้ดึงผ่าน core_data แล้วเก็บแค่รหัสอ้างอิง ถ้าเป็นข้อมูลของระบบงานเอง ใส่คอมเมนต์ "${OK_MARK} <เหตุผล>" หลังเจ้าของโปรเจกต์อนุมัติ`);
+}
 if (findings.length === 0) {
-  console.log("✓ ไม่พบตารางหรือคอลัมน์ที่ซ้ำกับข้อมูลจากระบบกลาง (ตรวจจากชื่อใน packages/db/src/schema)");
+  console.log("✓ ไม่พบตารางหรือคอลัมน์ที่ซ้ำกับข้อมูลจาก scope ของระบบกลาง (ตรวจจากชื่อใน packages/db/src/schema)");
   process.exit(0);
 }
 console.log(`✗ พบ ${findings.length} จุดที่อาจเก็บข้อมูลซ้ำกับระบบกลาง (CONVENTIONS 6.6.5):`);
