@@ -12,8 +12,8 @@
 //   --force         เขียนทับ client secret จริงที่มีอยู่แล้วใน .env
 //   --env <path>    ไฟล์ .env ปลายทาง (ค่าเริ่มต้นคือ .env ที่ root ของโปรเจกต์)
 import { randomBytes } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -39,8 +39,46 @@ function isPlaceholder(value) {
   return !value || /^(\.\.\.|<.*|change-me.*|ใส่-.*|xxx+|your[-_].*)$/i.test(value);
 }
 
-if (!md_path) fail('ต้องระบุไฟล์คู่มือที่ดาวน์โหลดจาก PCSHS Data Center เช่น node tools/setup/core-env.mjs "~/Downloads/sso-ระบบของฉัน.md"');
-const md_file = resolve(md_path.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
+/**
+ * ไม่ระบุไฟล์: หาไฟล์คู่มือ sso-*.md เองในโฟลเดอร์โปรเจกต์ แล้วในโฟลเดอร์ดาวน์โหลด
+ * ดูแค่ชื่อไฟล์และว่ามีบรรทัด OIDC_CLIENT_ID หรือไม่ ไม่พิมพ์เนื้อหา ต้องเจอไฟล์เดียวจึงใช้
+ */
+function findGuide() {
+  const folders = [ROOT, join(process.env.HOME ?? process.env.USERPROFILE ?? "", "Downloads")];
+  for (const folder of folders) {
+    let names = [];
+    try {
+      names = readdirSync(folder);
+    } catch {
+      continue;
+    }
+    const guides = names
+      .filter((name) => /^sso-.*\.md$/i.test(name))
+      .map((name) => join(folder, name))
+      .filter((file) => {
+        try {
+          return /^\s*(?:CORE_)?OIDC_CLIENT_ID\s*=/m.test(readFileSync(file, "utf8"));
+        } catch {
+          return false;
+        }
+      });
+    if (guides.length === 1) return guides[0];
+    if (guides.length > 1) {
+      fail(`พบไฟล์คู่มือมากกว่าหนึ่งไฟล์ใน ${folder} ให้ระบุไฟล์ที่จะใช้ เช่น node tools/setup/core-env.mjs "<path ของไฟล์>"`);
+    }
+  }
+  return "";
+}
+
+const guide_path = md_path ?? findGuide();
+if (!guide_path) {
+  fail(
+    'ไม่พบไฟล์คู่มือ ให้วางไฟล์ sso-<ชื่อระบบ>.md ที่ดาวน์โหลดจาก PCSHS Data Center ไว้ในโฟลเดอร์โปรเจกต์นี้ ' +
+      'หรือระบุที่อยู่ เช่น node tools/setup/core-env.mjs "~/Downloads/sso-ระบบของฉัน.md"',
+  );
+}
+if (!md_path) console.log(`✓ พบไฟล์คู่มือ: ${guide_path}`);
+const md_file = resolve(guide_path.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
 if (!existsSync(md_file)) fail("ไม่พบไฟล์คู่มือตาม path ที่ให้มา");
 
 // ── 1. อ่านค่าจากไฟล์คู่มือ: บรรทัดแบบ OIDC_CLIENT_ID=... (มีหรือไม่มี CORE_ นำหน้าก็ได้) ──
@@ -173,6 +211,11 @@ console.log(`✓ ใส่ค่าใน .env แล้ว: ${done.join(", ")}`
 console.log(saved ? "✓ ตรวจแล้ว: client secret อยู่ใน .env" : "✗ client secret ใน .env ไม่ตรงกับที่อ่านได้");
 console.log(still_there ? "✗ ยังพบ secret ในไฟล์คู่มือ" : "✓ ลบ client secret ออกจากไฟล์คู่มือแล้ว (client_id ไม่ใช่ความลับ จึงคงไว้)");
 if (callback_note) console.log(`! ${callback_note}`);
+if (/Callback ที่ลงทะเบียน[^\n]*ยังไม่ได้ตั้ง/.test(md)) {
+  console.log(
+    `! Profile นี้ยังไม่ได้ลงทะเบียน callback จะเข้าสู่ระบบไม่ได้จนกว่าจะเพิ่ม ${getEnvFromFile(env_path, "CORE_OIDC_REDIRECT_URI")} ที่${ACCESS_MENU} (เจ้าของ Profile ทำเอง ไม่ต้องดาวน์โหลดไฟล์ใหม่)`,
+  );
+}
 if (data_api_note) console.log(`! ${data_api_note}`);
 console.log(`! ถ้าไฟล์คู่มือเคยถูกส่งต่อ อัปโหลด หรือมีสำเนาอื่น (อีเมล แชต โฟลเดอร์ดาวน์โหลด) ให้ลบสำเนานั้นด้วย หรือกดสร้าง secret ใหม่ที่${ACCESS_MENU}`);
 if (!saved || still_there) process.exit(1);

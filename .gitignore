@@ -24,3 +24,6 @@ tools/e2e/.out
 
 # ไฟล์ของระบบปฏิบัติการ
 .DS_Store
+
+# ไฟล์คู่มือจากเมนู "SSO และ API Access" ของ PCSHS Data Center (มี client secret จนกว่าจะรัน tools/setup/core-env.mjs)
+sso-*.md
