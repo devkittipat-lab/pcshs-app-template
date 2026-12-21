@@ -13,6 +13,7 @@ import { examples_router } from "./modules/examples/examples.routes";
 import { settings_router } from "./modules/settings/settings.routes";
 import { requestLogger } from "./middleware/request-logger";
 import { menu_router } from "./modules/menu/menu.routes";
+import { notifications_router } from "./modules/notifications/notifications.routes";
 import { about_router } from "./modules/about/about.routes";
 import { logs_router } from "./modules/logs/logs.routes";
 import { logs_service } from "./modules/logs/logs.service";
@@ -57,6 +58,8 @@ app.use("/app-managers", app_managers_router);
 app.use("/menu-grants", menu_grants_router);
 // ทางลัดของเมนู (ดาว) ต่อบัญชี: ของตัวเองเท่านั้น (ต้องอยู่หลัง requestLogger)
 app.use("/menu", menu_router);
+// กล่องแจ้งเตือนในกระดิ่ง: ของตัวเองเท่านั้น (ต้องอยู่หลัง requestLogger)
+app.use("/notifications", notifications_router);
 
 // เส้นทางที่ไม่มีอยู่ → ตอบ JSON รูปแบบเดียวกับข้อผิดพลาดอื่น
 app.use((_req, _res, next) => next(new HttpError("route_not_found")));

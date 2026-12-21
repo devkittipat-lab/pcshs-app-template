@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, ChevronDown, LogOut, Search, UserRound } from "@/components/ui/icons";
+import { ChevronDown, LogOut, Search, UserRound } from "@/components/ui/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxItem } from "@/components/ui/combobox";
@@ -15,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -24,6 +23,7 @@ import { logout } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useAccess } from "./access-provider";
 import { useSessionUser } from "./auth-gate";
+import { NotificationBell } from "./notification-bell";
 import { formatRoles } from "./role-labels";
 import { useSystem } from "./system-provider";
 import { ABOUT_ITEM, HOME_ITEM, sectionOf, visibleNav } from "./systems";
@@ -99,26 +99,6 @@ function MenuSearch() {
       leading={<Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
       className="hidden w-56 md:block xl:w-72 [&_button]:h-10! [&_button]:rounded-xl [&_button]:border-transparent [&_button]:bg-white [&_button]:shadow-sm"
     />
-  );
-}
-
-/** กระดิ่งแจ้งเตือน: เทมเพลตยังไม่มีระบบแจ้งเตือน จึงแสดงสถานะว่างและไม่มีตัวเลข ระบบงานที่มีการแจ้งเตือนมาต่อที่นี่ */
-function Notifications() {
-  return (
-    <Popover>
-      <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" data-nav="ctl" className={NAV_ICON_BUTTON} aria-label="การแจ้งเตือน" />}>
-        <Bell />
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
-        <p className="text-sm font-medium">การแจ้งเตือน</p>
-        <div className="flex flex-col items-center gap-2 py-5 text-center">
-          <span className="grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground">
-            <BellOff className="size-5" aria-hidden="true" />
-          </span>
-          <p className="text-sm text-muted-foreground">ยังไม่มีการแจ้งเตือน</p>
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -204,7 +184,7 @@ export function TopNavbar({ children }: { children: ReactNode }) {
       </div>
       <div className="flex items-center gap-2">
         <MenuSearch />
-        <Notifications />
+        <NotificationBell buttonClassName={NAV_ICON_BUTTON} />
         <UserMenu />
         <LogoutButton />
       </div>

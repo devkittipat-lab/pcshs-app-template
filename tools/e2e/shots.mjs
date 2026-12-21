@@ -209,10 +209,28 @@ const MENU_GRANTS = [
   MENU_GRANT("019b0000-0000-7000-8000-000000000a06", "app_settings", "role", "staff", ["update"]),
 ];
 
+const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+const NOTIFICATIONS_PAGE = {
+  items: [
+    { id: "019b0000-0000-7000-8000-000000000b01", kind: "test", title: "การแจ้งเตือนทดสอบ", body: "ข้อความนี้ส่งจากปุ่ม ส่งทดสอบ ถึงบัญชีของคุณเอง", url: null, created_at: ago(1), read_at: null },
+    { id: "019b0000-0000-7000-8000-000000000b02", kind: "system", title: "มีรายการรอดำเนินการ 3 รายการ", body: "เปิดหน้าตัวอย่างเพื่อตรวจสอบรายการที่รออยู่", url: "/dashboard/examples", created_at: ago(75), read_at: null },
+    { id: "019b0000-0000-7000-8000-000000000b03", kind: "future_kind", title: "ชื่อการแจ้งเตือนที่ยาวมากเป็นพิเศษเพื่อทดสอบการตัดบรรทัดของกล่องแจ้งเตือนบนจอมือถือ", body: "ข้อความรายละเอียดที่ยาวมากเช่นกัน ใช้ตรวจว่าตัดที่สองบรรทัดและไม่ทำให้กล่องล้นจอ ข้อความรายละเอียดที่ยาวมากเช่นกัน ใช้ตรวจว่าตัดที่สองบรรทัดและไม่ทำให้กล่องล้นจอ", url: "/dashboard/school/examples", created_at: ago(60 * 26), read_at: null },
+    { id: "019b0000-0000-7000-8000-000000000b04", kind: "system", title: "สิทธิ์การใช้งานของคุณมีการเปลี่ยนแปลง", body: "", url: "/dashboard/account", created_at: ago(60 * 24 * 3), read_at: ago(60 * 24 * 3 - 30) },
+    { id: "019b0000-0000-7000-8000-000000000b05", kind: "system", title: "ยินดีต้อนรับสู่ระบบ", body: "ลองดูเมนูทั้งหมดจากปุ่มค้นหาด้านบน", url: null, created_at: ago(60 * 24 * 12), read_at: ago(60 * 24 * 12 - 30) },
+  ],
+  next_cursor: "preview-next",
+  unread_count: 3,
+};
+
 const FIXTURES = {
   // ทางลัดของเมนู (ดาว): path ตามลำดับที่ปัก (มีหนึ่งรายการที่ไม่มีเมนูนี้จริง ต้องไม่แสดง)
   "GET /menu/pins": { pinned: ["/dashboard/school/examples", "/dashboard/examples", "/dashboard/settings/server", "/dashboard/removed-page"] },
   "PUT /menu/pins": { pinned: ["/dashboard/school/examples", "/dashboard/examples", "/dashboard/settings/server", "/dashboard/removed-page"] },
+  // กระดิ่งแจ้งเตือน: 5 รายการ (3 ยังไม่อ่าน) มีหนึ่งรายการ kind ที่ไม่รู้จัก หนึ่งรายการข้อความยาว หนึ่งรายการไม่มีลิงก์
+  "GET /notifications": NOTIFICATIONS_PAGE,
+  "GET /notifications/unread-count": { unread_count: NOTIFICATIONS_PAGE.unread_count },
+  "POST /notifications/read-all": { updated: 3 },
+  "POST /notifications/test": NOTIFICATIONS_PAGE.items[0],
   "GET /menu-grants": { items: MENU_GRANTS },
   "POST /menu-grants/candidates/search": { items: CANDIDATES },
   "GET /app-managers": { items: APP_MANAGERS },

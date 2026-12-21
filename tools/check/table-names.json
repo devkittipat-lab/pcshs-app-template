@@ -13,7 +13,7 @@
   "new_schema_rule": "ระบบงานใหม่ต้องเปิด Postgres schema ของตัวเอง (โฟลเดอร์ใน packages/db/src/schema/ ชื่อตรงกับ pgSchema) แล้วเพิ่มที่นี่เป็น {\"rule\":\"prefix\",\"about\":\"...\",\"prefixes\":{\"xx_\":\"ระบบย่อย\"}} ตารางในนั้นขึ้นต้นด้วยตัวย่อที่ลงทะเบียนไว้ และต้องเพิ่มชื่อ schema ใน schemaFilter ของ packages/db/drizzle.config.ts ด้วย ต้องถามเจ้าของโปรเจกต์ก่อนเสมอ",
   "existing_note": "existing = ตารางที่มีมาในเทมเพลต ใช้ชื่อเดิมต่อได้ ห้ามเพิ่มชื่อตารางของระบบงานใหม่ลงที่นี่เพื่อให้ตัวตรวจผ่าน ตาราง examples เป็นแบบอย่างของเทมเพลต (ลบได้เมื่อเริ่มงานจริง)",
   "existing": {
-    "auth": ["app_managers", "login_events", "menu_grants", "refresh_tokens", "sso_requests", "system_managers", "menu_pins"],
+    "auth": ["app_managers", "login_events", "menu_grants", "refresh_tokens", "sso_requests", "system_managers", "menu_pins", "notifications"],
     "public": ["app_about", "examples", "request_logs", "status_daily", "users"]
   }
 }

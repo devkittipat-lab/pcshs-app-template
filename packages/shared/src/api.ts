@@ -20,6 +20,8 @@ export const ERROR_CODES = [
   "manager_not_found",
   "manager_exists",
   "menu_grant_not_found",
+  "notification_not_found",
+  "test_too_soon",
   "manager_setup_done",
   "manager_owner_locked",
   "core_api_not_configured",

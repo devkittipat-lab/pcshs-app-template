@@ -19,6 +19,8 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   user_not_found: { status: 404, title: "ไม่พบผู้ใช้" },
   example_not_found: { status: 404, title: "ไม่พบรายการ" },
   menu_grant_not_found: { status: 404, title: "ไม่พบสิทธิ์เมนูรายการนี้" },
+  notification_not_found: { status: 404, title: "ไม่พบการแจ้งเตือนนี้" },
+  test_too_soon: { status: 409, title: "เพิ่งส่งทดสอบไป กรุณารอสักครู่แล้วลองใหม่" },
   manager_not_found: { status: 404, title: "ไม่พบผู้จัดการรายนี้" },
   manager_exists: { status: 409, title: "บัญชีหรืออีเมลนี้เป็นผู้จัดการในระดับนี้อยู่แล้ว" },
   manager_setup_done: { status: 409, title: "มีผู้จัดการระบบแล้ว ไม่สามารถตั้งเป็นคนแรกได้อีก" },

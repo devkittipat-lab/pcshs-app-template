@@ -13,5 +13,6 @@ export * from "./system-managers";
 export * from "./app-managers";
 export * from "./menu-grants";
 export * from "./menu";
+export * from "./notifications";
 export * from "./core-data";
 export * from "./core-data-sets";

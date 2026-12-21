@@ -42,3 +42,18 @@ export function formatDuration(seconds: number): string {
 export function spaceDev(text: string): string {
   return text.replace(/([฀-๿])Dev/g, "$1 Dev").replace(/Dev([฀-๿])/g, "Dev $1");
 }
+
+/** เวลาแบบสัมพัทธ์ภาษาไทย เช่น "เมื่อสักครู่", "5 นาทีที่แล้ว", "2 วันที่แล้ว" (เกิน 7 วันแสดงเป็นวันที่) */
+export function formatRelativeTime(value: string, now: number = Date.now()): string {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return "-";
+  const seconds = Math.max(0, Math.floor((now - time) / 1000));
+  if (seconds < 60) return "เมื่อสักครู่";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} นาทีที่แล้ว`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ชั่วโมงที่แล้ว`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} วันที่แล้ว`;
+  return formatDate(value);
+}
