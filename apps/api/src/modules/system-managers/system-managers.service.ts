@@ -8,6 +8,7 @@ import {
 } from "@pcshs/shared";
 import { env } from "../../config/env";
 import { HttpError } from "../../lib/http-error";
+import { ssoDeveloperSubs } from "../../lib/sso-developers";
 import { system_managers_repository as repo, type ManagerListRow } from "./system-managers.repository";
 
 /**
@@ -15,10 +16,20 @@ import { system_managers_repository as repo, type ManagerListRow } from "./syste
  * หรืออีเมลของบัญชี (ตามที่ระบบกลางส่งมาตอนเข้าสู่ระบบ) อยู่ใน FIRST_MANAGER_EMAILS ของ .env (ไม่ตั้ง = ไม่มีใครผ่านทางนี้)
  */
 async function mayClaimFirst(user_id: string, roles: readonly string[]): Promise<boolean> {
+  // ผู้ดูแล SSO เป็นเจ้าของอยู่แล้ว ไม่ต้องตั้งตัวเอง (และไม่เก็บแถวในตาราง)
+  if (await isSsoDeveloper(user_id)) return false;
   if (roles.includes(FIRST_MANAGER_ROLE)) return true;
   if (env.FIRST_MANAGER_EMAILS.length === 0) return false;
   const email = (await repo.findUserEmail(user_id))?.email?.trim().toLowerCase();
   return email !== undefined && env.FIRST_MANAGER_EMAILS.includes(email);
+}
+
+/** บัญชีนี้เป็นผู้ดูแล SSO ของระบบนี้ที่ Data Center ไหน (อ่านจากแคชในหน่วยความจำ ไม่โยนข้อผิดพลาด) */
+async function isSsoDeveloper(user_id: string): Promise<boolean> {
+  const { subs } = await ssoDeveloperSubs();
+  if (subs.size === 0) return false;
+  const sub = await repo.findUserSub(user_id);
+  return sub !== undefined && subs.has(sub);
 }
 
 function toManager(row: ManagerListRow): SystemManager {
@@ -56,11 +67,19 @@ export const system_managers_service = {
   },
 
   async list(): Promise<SystemManagerList> {
-    return { items: (await repo.list()).map(toManager) };
+    const { subs, known } = await ssoDeveloperSubs();
+    const [rows, developers] = await Promise.all([repo.list(), repo.findUsersBySubs([...subs])]);
+    return {
+      items: rows.map(toManager),
+      sso_developers: developers,
+      sso_developers_pending: Math.max(0, subs.size - developers.length),
+      sso_developers_known: known,
+    };
   },
 
   async searchCandidates(q: string): Promise<ManagerCandidateList> {
-    return { items: await repo.searchCandidates(q) };
+    // ผู้ดูแล SSO เป็นเจ้าของอยู่แล้ว ไม่เสนอให้เพิ่มซ้ำ
+    return { items: await repo.searchCandidates(q, [...(await ssoDeveloperSubs()).subs]) };
   },
 
   async add(input: AddManagerInput, added_by: string): Promise<SystemManager> {
@@ -69,6 +88,7 @@ export const system_managers_service = {
     if ("user_id" in input) {
       const user = await repo.findUserEmail(input.user_id);
       if (!user) throw new HttpError("user_not_found");
+      if (await isSsoDeveloper(user.id)) throw new HttpError("manager_exists");
       user_id = user.id;
       // มีคำเชิญอีเมลของบัญชีนี้ค้างอยู่แล้ว ถือว่าซ้ำ
       email = user.email?.toLowerCase() ?? null;

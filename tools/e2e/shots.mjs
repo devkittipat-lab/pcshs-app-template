@@ -237,7 +237,15 @@ const FIXTURES = {
   "POST /app-managers/candidates/search": { items: CANDIDATES },
   "GET /system-managers/setup": { has_manager: !SETUP, can_claim: SETUP },
   "POST /system-managers/claim": MANAGERS[0],
-  "GET /system-managers": { items: MANAGERS },
+  "GET /system-managers": {
+    items: MANAGERS,
+    sso_developers: [
+      { user_id: USER.id, name: USER.name, email: USER.email, school_name: USER.school_name },
+      { user_id: "00000000-0000-7000-8000-000000000021", name: "นายผู้ดูแลเอสเอสโอ ที่มีชื่อยาวมากเพื่อทดสอบการตัดข้อความบนมือถือ", email: "sso.developer.long.address@example.com", school_name: "โรงเรียนวิทยาศาสตร์จุฬาภรณราชวิทยาลัย เพชรบุรี" },
+    ],
+    sso_developers_pending: 1,
+    sso_developers_known: true,
+  },
   "POST /system-managers/candidates/search": { items: CANDIDATES },
   // ข้อมูลตัวอย่างเป็นฟังก์ชันได้ (รับ URL ของคำขอ) เพื่อให้ตัวกรองมีผลในภาพ
   "GET /logs": (url) => {

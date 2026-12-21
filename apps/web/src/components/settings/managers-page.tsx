@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CircleAlert, Clock, Crown, Inbox, Info, Plus, School, Settings, Trash2, TriangleAlert, UserCog, type AppIcon } from "@/components/ui/icons";
-import type { ManagerCandidateList, ProblemDetails } from "@pcshs/shared";
+import { Building2, CircleAlert, Clock, Crown, Inbox, Info, KeyRound, Plus, School, Settings, Trash2, TriangleAlert, UserCog, type AppIcon } from "@/components/ui/icons";
+import type { ManagerCandidateList, ProblemDetails, SsoDeveloper, SystemManagerList } from "@pcshs/shared";
 import { useAccess } from "@/components/dashboard/access-provider";
 import { PageHeader } from "@/components/page-header";
 import { FADE_IN, FadeIn, Loading, Spinner } from "@/components/spinner";
@@ -153,14 +153,14 @@ function StatusBadge({ row }: { row: ManagerRow }) {
 }
 
 /** โหลดรายชื่อจาก endpoint หนึ่ง: items = null ระหว่างโหลด error = ข้อความเมื่อโหลดไม่ได้ เซสชันหมดพาไปหน้า login */
-function useRowsLoader<T>(fetcher: () => Promise<ApiResult<{ items: T[] }>>, onUnauthenticated: (result: ApiResult<unknown>) => boolean) {
-  const [items, set_items] = useState<T[] | null>(null);
+function useRowsLoader<T, D extends { items: T[] }>(fetcher: () => Promise<ApiResult<D>>, onUnauthenticated: (result: ApiResult<unknown>) => boolean) {
+  const [data, set_data] = useState<D | null>(null);
   const [error, set_error] = useState<string | null>(null);
   const load = useCallback(async () => {
     const result = await fetcher();
     if (onUnauthenticated(result)) return;
     if (result.ok) {
-      set_items(result.data.items);
+      set_data(result.data);
       set_error(null);
     } else {
       set_error(problemMessage(result.problem));
@@ -169,7 +169,7 @@ function useRowsLoader<T>(fetcher: () => Promise<ApiResult<{ items: T[] }>>, onU
   useEffect(() => {
     void load();
   }, [load]);
-  return { items, error, load };
+  return { items: data ? data.items : null, data, error, load };
 }
 
 export function ManagersPage() {
@@ -224,7 +224,7 @@ export function ManagersPage() {
           const rows = source.items === null ? null : level.key === "dev" ? (source.items as ManagerRow[]) : (source.items as Array<ManagerRow & { level: string }>).filter((item) => item.level === level.key);
           return (
             <TabsContent key={level.key} value={level.key} className="mt-3 min-w-0">
-              <ManagerPanel config={level} rows={rows} error={source.error} can_manage={canManage(level.key)} reload={source.load} onUnauthenticated={handleUnauthenticated} />
+              <ManagerPanel config={level} rows={rows} error={source.error} can_manage={canManage(level.key)} sso={level.key === "dev" ? system.data : null} reload={source.load} onUnauthenticated={handleUnauthenticated} />
             </TabsContent>
           );
         })}
@@ -255,12 +255,14 @@ type ManagerPanelProps = {
   rows: ManagerRow[] | null;
   error: string | null;
   can_manage: boolean;
+  /** ผู้ดูแล SSO (เฉพาะแท็บ Dev) null = ไม่ใช่แท็บนี้หรือยังโหลดไม่เสร็จ */
+  sso: SystemManagerList | null;
   reload: () => Promise<void>;
   onUnauthenticated: (result: ApiResult<unknown>) => boolean;
 };
 
 /** รายชื่อของหนึ่งระดับ: คำอธิบายว่าระดับนี้เห็นอะไร จำนวนคน ตาราง และปุ่มถอน (การ์ดบนโทรศัพท์) */
-function ManagerPanel({ config, rows, error, can_manage, reload, onUnauthenticated }: ManagerPanelProps) {
+function ManagerPanel({ config, rows, error, can_manage, sso, reload, onUnauthenticated }: ManagerPanelProps) {
   const [removing_id, set_removing_id] = useState<string | null>(null);
   const is_school_level = config.key === "school";
 
@@ -413,6 +415,72 @@ function ManagerPanel({ config, rows, error, can_manage, reload, onUnauthenticat
           )}
         </CardContent>
       </Card>
+
+      {sso ? <SsoDevelopersCard data={sso} /> : null}
     </div>
+  );
+}
+
+/** ผู้ดูแล SSO ของระบบนี้: เป็น Dev ระดับเจ้าของโดยอัตโนมัติ ไม่มีแถวในตาราง จึงถอนจากแอปนี้ไม่ได้ (ต้องถอดชื่อที่ระบบกลาง) */
+function SsoDevelopersCard({ data }: { data: SystemManagerList }) {
+  const { sso_developers: developers, sso_developers_pending: pending, sso_developers_known: known } = data;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">ผู้ดูแล SSO ของระบบนี้</CardTitle>
+        <CardDescription>
+          คนกลุ่มนี้มาจากโปรไฟล์ของระบบนี้ในเมนู “SSO และ API Access” ของ {CENTRAL_NAME} จึงเป็น Dev ระดับเจ้าของให้อัตโนมัติ ถ้าจะถอนสิทธิ์ ให้ถอดชื่อออกจากโปรไฟล์ที่ {CENTRAL_NAME}
+        </CardDescription>
+        {known && developers.length > 0 ? (
+          <CardAction className="self-center">
+            <Badge variant="secondary" className="tabular-nums">
+              {developers.length} คน
+            </Badge>
+          </CardAction>
+        ) : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {developers.length > 0 ? (
+          <ul className="flex flex-col divide-y rounded-xl border">
+            {developers.map((developer) => (
+              <SsoDeveloperRow key={developer.user_id} developer={developer} />
+            ))}
+          </ul>
+        ) : null}
+        {pending > 0 ? (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">อีก {pending} คนยังไม่เคยเข้าสู่ระบบนี้ จะเห็นชื่อที่นี่หลังเข้าสู่ระบบครั้งแรก</span>
+          </p>
+        ) : null}
+        {!known ? (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">ยังอ่านรายชื่อผู้ดูแล SSO จาก {CENTRAL_NAME} ไม่ได้ในตอนนี้ ระบบจะลองใหม่เองเมื่อโหลดหน้านี้อีกครั้ง</span>
+          </p>
+        ) : developers.length === 0 && pending === 0 ? (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">โปรไฟล์ของระบบนี้ที่ {CENTRAL_NAME} ยังไม่ระบุผู้ดูแล SSO</span>
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function SsoDeveloperRow({ developer }: { developer: SsoDeveloper }) {
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="min-w-0">
+        <div className="font-medium break-words">{developer.name}</div>
+        {developer.email ? <div className="text-xs break-all text-muted-foreground">{developer.email}</div> : null}
+        {developer.school_name ? <div className="text-xs break-words text-muted-foreground">{developer.school_name}</div> : null}
+      </div>
+      <Badge className="self-start sm:shrink-0 sm:self-center">
+        <KeyRound />
+        อัตโนมัติ
+      </Badge>
+    </li>
   );
 }

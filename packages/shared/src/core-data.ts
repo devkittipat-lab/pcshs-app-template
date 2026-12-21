@@ -695,6 +695,11 @@ export type ExtClientInfo = {
    * ต้องอัปเดตเทมเพลตก่อน ไม่มี = []
    */
   unknown_datasets: string[];
+  /**
+   * claim sub ของผู้ดูแล SSO ของระบบนี้ใน Data Center (คนที่มีชื่อใน Profile และเห็นเมนู "SSO และ API Access")
+   * แอปนี้ให้คนกลุ่มนี้เป็นผู้จัดการระบบระดับเจ้าของโดยอัตโนมัติ (ดู system-managers.ts) Data Center รุ่นที่ยังไม่ส่งช่องนี้ = []
+   */
+  developer_subs: string[];
 };
 
 export type ExtSchool = { code: string; name: string; province: string; domain: string; website: string };

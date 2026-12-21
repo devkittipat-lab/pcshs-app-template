@@ -3,6 +3,7 @@ import type {
   ManagerCandidate,
   ManagerCandidateList,
   ManagerSetupStatus,
+  SsoDeveloper,
   SystemManager,
   SystemManagerList,
 } from "@pcshs/shared";
@@ -32,8 +33,22 @@ function isSystemManager(value: unknown): value is SystemManager {
   );
 }
 
-function isManagerList(value: unknown): value is SystemManagerList {
+function isSsoDeveloper(value: unknown): value is SsoDeveloper {
+  return isRecord(value) && typeof value.user_id === "string" && typeof value.name === "string" && isNullableString(value.email) && isNullableString(value.school_name);
+}
+
+/** ฟิลด์ผู้ดูแล SSO เป็นของใหม่: API รุ่นเก่าไม่ส่งมา ถือว่าไม่มี ([] / 0 / false) หน้าจะได้ไม่พัง */
+function isManagerListShape(value: unknown): value is Record<string, unknown> & { items: SystemManager[] } {
   return isRecord(value) && Array.isArray(value.items) && value.items.every(isSystemManager);
+}
+
+function normalizeManagerList(value: Record<string, unknown> & { items: SystemManager[] }): SystemManagerList {
+  return {
+    items: value.items,
+    sso_developers: Array.isArray(value.sso_developers) ? value.sso_developers.filter(isSsoDeveloper) : [],
+    sso_developers_pending: typeof value.sso_developers_pending === "number" ? value.sso_developers_pending : 0,
+    sso_developers_known: value.sso_developers_known === true,
+  };
 }
 
 function isCandidate(value: unknown): value is ManagerCandidate {
@@ -55,8 +70,9 @@ export function claimFirstManager(): Promise<ApiResult<SystemManager>> {
 }
 
 /** GET /system-managers — รายชื่อผู้จัดการระบบ (ต้องมีสิทธิ์ system_admin: read) */
-export function listManagers(): Promise<ApiResult<SystemManagerList>> {
-  return authedGet("/system-managers", isManagerList);
+export async function listManagers(): Promise<ApiResult<SystemManagerList>> {
+  const result = await authedGet("/system-managers", isManagerListShape);
+  return result.ok ? { ...result, data: normalizeManagerList(result.data) } : result;
 }
 
 /** POST /system-managers/candidates/search — ค้นบัญชีที่เคยเข้าสู่ระบบ (q ว่าง = คนเข้าล่าสุด) ใช้ POST เพราะคำค้นห้ามอยู่ใน URL (ต้องมี system_admin: update) */

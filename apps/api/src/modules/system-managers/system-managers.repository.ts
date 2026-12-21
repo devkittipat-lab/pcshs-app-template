@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { system_managers, users } from "@pcshs/db";
 import { MANAGER_CANDIDATE_LIMIT } from "@pcshs/shared";
@@ -98,19 +98,32 @@ export const system_managers_repository = {
     const [row] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, user_id));
     return row;
   },
+  async findUserSub(user_id: string): Promise<string | undefined> {
+    const [row] = await db.select({ sub: users.sub }).from(users).where(eq(users.id, user_id));
+    return row?.sub;
+  },
+  /** บัญชีในแอปนี้ที่ sub ตรง (ใช้แสดงผู้ดูแล SSO ชื่อ/อีเมลอ่านจากตาราง users ไม่เก็บเพิ่ม) */
+  async findUsersBySubs(subs: readonly string[]): Promise<{ user_id: string; name: string; email: string | null; school_name: string | null }[]> {
+    if (subs.length === 0) return [];
+    return db
+      .select({ user_id: users.id, name: users.name, email: users.email, school_name: users.school_name })
+      .from(users)
+      .where(inArray(users.sub, [...subs]))
+      .orderBy(users.name);
+  },
   /** บัญชีที่อีเมลตรง (เทียบตัวพิมพ์เล็ก) เอาไม่เกิน 2 รายการ พอรู้ว่าตรงหนึ่งหรือกำกวม */
   async findUsersByEmail(email: string): Promise<{ id: string }[]> {
     return db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(2);
   },
   /** ผู้ที่เลือกเป็นผู้จัดการได้: ค้นชื่อ/อีเมล ตัดคนที่เป็นผู้จัดการหรือมีคำเชิญอีเมลค้างอยู่แล้ว */
-  async searchCandidates(q: string) {
+  async searchCandidates(q: string, exclude_subs: readonly string[] = []) {
     const pattern = likePattern(q);
     const match = q ? or(ilike(users.name, pattern), ilike(users.email, pattern)) : undefined;
     const taken = sql`exists (select 1 from ${system_managers} where ${system_managers.user_id} = ${users.id} or ${system_managers.email} = lower(${users.email}))`;
     return db
       .select({ user_id: users.id, name: users.name, email: users.email, school_name: users.school_name })
       .from(users)
-      .where(and(match, sql`not ${taken}`))
+      .where(and(match, sql`not ${taken}`, exclude_subs.length > 0 ? notInArray(users.sub, [...exclude_subs]) : undefined))
       .orderBy(desc(users.last_login_at))
       .limit(MANAGER_CANDIDATE_LIMIT);
   },

@@ -1,6 +1,7 @@
 import type { ManagerLevel, PermissionMap, User } from "@pcshs/shared";
 import type { UserRow } from "@pcshs/db";
 import { HttpError } from "../../lib/http-error";
+import { ssoDeveloperSubs } from "../../lib/sso-developers";
 import { users_repository as repo } from "./users.repository";
 
 /** ข้อมูลผู้ใช้ที่ได้จากระบบกลางตอนเข้าสู่ระบบ (ประกอบจาก ID token + userinfo ใน auth/sso.client.ts) */
@@ -63,7 +64,15 @@ export const users_service = {
   async findAccessSubject(id: string): Promise<AccessSubject | undefined> {
     const row = await repo.findAccessById(id);
     if (!row) return undefined;
-    const manager: ManagerLevel = row.manager_is_owner === null ? "none" : row.manager_is_owner ? "owner" : "manager";
+    // ผู้ดูแล SSO ของระบบนี้ที่ Data Center เป็นเจ้าของโดยอัตโนมัติ (ไม่มีแถวในตาราง) รายการจำไว้ในหน่วยความจำ ไม่เรียกเครือข่ายทุกคำขอและไม่โยนข้อผิดพลาด
+    const is_sso_developer = (await ssoDeveloperSubs()).subs.has(row.sub);
+    const manager: ManagerLevel = is_sso_developer
+      ? "owner"
+      : row.manager_is_owner === null
+        ? "none"
+        : row.manager_is_owner
+          ? "owner"
+          : "manager";
     return {
       id: row.id,
       school_id: row.school_id,

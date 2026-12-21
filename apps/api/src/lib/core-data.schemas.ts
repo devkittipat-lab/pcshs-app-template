@@ -93,6 +93,21 @@ const grant_schema = z
 /** รหัสชุดข้อมูลที่ไม่รู้จักเก็บไว้แสดง ตัดความยาวกันค่าแปลกปลอม */
 const MAX_UNKNOWN_DATASET_LENGTH = 60;
 
+const MAX_DEVELOPER_SUBS = 200;
+const MAX_DEVELOPER_SUB_LENGTH = 200;
+
+/** developer_subs จาก /me: เก็บเฉพาะข้อความไม่ว่าง ยาวไม่เกินกำหนด ไม่ซ้ำ ไม่เกินจำนวนที่กำหนด ผิดชนิด = [] */
+function cleanDeveloperSubs(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const subs = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== "string" || item.length === 0 || item.length > MAX_DEVELOPER_SUB_LENGTH) continue;
+    subs.add(item);
+    if (subs.size >= MAX_DEVELOPER_SUBS) break;
+  }
+  return [...subs];
+}
+
 /**
  * grant ที่ dataset ไม่รู้จัก: เก็บรหัสไว้ใน unknown_datasets (ไม่ซ้ำ) ไม่ทำให้การตรวจการเชื่อมต่อล้ม
  * grant ที่ dataset รู้จักแต่ level ไม่รู้จัก: ข้ามเงียบๆ
@@ -103,6 +118,8 @@ export const client_info_schema: z.ZodType<ExtClientInfo> = z
     name: text,
     school_id: text_or_null,
     grants: z.array(z.unknown()),
+    // ผู้ดูแล SSO: ไม่มี ค่า null หรือผิดชนิด = [] (Data Center รุ่นเก่าไม่ส่ง) ค่าผิดช่องนี้ต้องไม่ทำให้ /me ล้ม
+    developer_subs: z.unknown().optional().catch(undefined),
   })
   .transform((info): ExtClientInfo => {
     const grants: SsoGrant[] = [];
@@ -116,7 +133,14 @@ export const client_info_schema: z.ZodType<ExtClientInfo> = z
       const parsed = grant_schema.safeParse(item);
       if (parsed.success) grants.push(parsed.data);
     }
-    return { client_id: info.client_id, name: info.name, school_id: info.school_id, grants, unknown_datasets: [...unknown_datasets] };
+    return {
+      client_id: info.client_id,
+      name: info.name,
+      school_id: info.school_id,
+      grants,
+      unknown_datasets: [...unknown_datasets],
+      developer_subs: cleanDeveloperSubs(info.developer_subs),
+    };
   });
 
 const school_schema: z.ZodType<ExtSchool> = z.object({ code: text, name: text, province: text, domain: text, website: text });

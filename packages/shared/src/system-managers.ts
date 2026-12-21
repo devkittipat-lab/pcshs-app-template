@@ -12,10 +12,17 @@ import { z } from "zod";
  * เพิ่มคนอื่นได้สองทาง: เลือกจากบัญชีที่เคยเข้าสู่ระบบแอปนี้ (user_id) หรือพิมพ์อีเมลไว้ล่วงหน้า (email)
  * แบบอีเมล: แถวอยู่สถานะ "รอเข้าสู่ระบบ" (pending) จนบัญชีที่ระบบกลางส่งอีเมลตรงกันเข้าสู่ระบบครั้งถัดไป แล้วผูกกับบัญชีนั้นถาวร
  *
+ * ผู้ดูแล SSO เป็นผู้จัดการระบบอัตโนมัติ (เจ้าของโปรเจกต์ขอ 2026-12-21):
+ *   คนที่มีชื่อใน Profile SSO ของระบบนี้ที่ Data Center (ExtClientInfo.developer_subs จาก GET /me ของ API ข้อมูล) ได้ระดับ "owner" ทันที
+ *   ไม่ต้องกดตั้งตัวเอง ไม่ต้องอยู่ใน FIRST_MANAGER_EMAILS และ **ไม่ถูกเก็บลงตาราง auth.system_managers** (ข้อมูลจากระบบกลางเป็นฐานเดียว 6.6.5)
+ *   API ถามรายการนี้จาก Data Center แล้วจำไว้ไม่เกิน SSO_DEVELOPERS_TTL_MS ถอดชื่อออกจาก Profile = หมดสิทธิ์ภายในเวลานั้น
+ *   ถาม Data Center ไม่ได้ = ใช้รายการล่าสุดที่เคยได้ (ยังไม่เคยได้ = ไม่มีใครได้สิทธิ์ทางนี้) ห้ามทำให้คำขอของผู้ใช้ล้ม
+ *   คนกลุ่มนี้ถอนไม่ได้จากแอปนี้ (ไม่มีแถวให้ถอน) ต้องถอดชื่อที่ Data Center · can_claim ของคนกลุ่มนี้ = false เสมอ
+ *
  * Endpoint (router `/system-managers` ทุกเส้นต้อง requireAuth และถูกบันทึกใน request_logs ตามปกติ)
  *   GET    /system-managers/setup              ทุกคนที่เข้าสู่ระบบ → ManagerSetupStatus
  *   POST   /system-managers/claim              ต้องเข้าเงื่อนไขการตั้งครั้งแรกด้านบน (ไม่เข้า = 403 forbidden) มีผู้จัดการอยู่แล้ว = 409 manager_setup_done → 201 SystemManager
- *   GET    /system-managers                    system_admin: read → SystemManagerList
+ *   GET    /system-managers                    system_admin: read → SystemManagerList (รวม sso_developers)
  *   POST   /system-managers/candidates/search  system_admin: update, body manager_candidate_search_schema → ManagerCandidateList
  *                                              (ใช้ POST เพราะคำค้นเป็นชื่อ/อีเมล ห้ามอยู่ใน path หรือ query ที่ถูกบันทึกใน request_logs)
  *   POST   /system-managers                    system_admin: update, body add_manager_schema → 201 SystemManager
@@ -52,7 +59,21 @@ export type SystemManager = {
   added_by_name: string | null;
   created_at: string;
 };
-export type SystemManagerList = { items: SystemManager[] };
+/** ผู้ดูแล SSO ที่เคยเข้าสู่ระบบแอปนี้ (ชื่อและอีเมลอ่านจากตาราง users ของแอปนี้ ไม่เก็บเพิ่ม) */
+export type SsoDeveloper = { user_id: string; name: string; email: string | null; school_name: string | null };
+
+/** API จำรายการผู้ดูแล SSO จาก Data Center ไว้ไม่เกินนี้ */
+export const SSO_DEVELOPERS_TTL_MS = 60_000;
+
+export type SystemManagerList = {
+  items: SystemManager[];
+  /** ผู้ดูแล SSO ของระบบนี้ที่เคยเข้าสู่ระบบแอปนี้แล้ว (เป็นผู้จัดการระบบระดับเจ้าของโดยอัตโนมัติ) */
+  sso_developers: SsoDeveloper[];
+  /** ผู้ดูแล SSO ที่ยังไม่เคยเข้าสู่ระบบแอปนี้ (รู้แค่จำนวน) */
+  sso_developers_pending: number;
+  /** false = ยังถามรายการจาก Data Center ไม่สำเร็จเลย (ยังไม่ตั้ง CORE_API_URL หรือเชื่อมต่อไม่ได้) รายการด้านบนจึงว่าง */
+  sso_developers_known: boolean;
+};
 
 /** บัญชีที่เคยเข้าสู่ระบบแอปนี้และยังไม่เป็นผู้จัดการระบบ */
 export type ManagerCandidate = { user_id: string; name: string; email: string | null; school_name: string | null };

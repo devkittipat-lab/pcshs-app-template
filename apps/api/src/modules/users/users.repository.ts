@@ -16,6 +16,7 @@ export const users_repository = {
     const [row] = await executor
       .select({
         id: users.id,
+        sub: users.sub,
         school_id: users.school_id,
         roles: users.roles,
         permissions: users.permissions,
