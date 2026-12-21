@@ -1,7 +1,11 @@
+import { APP_ERROR_CODES } from "./app/errors";
+
 /**
  * รหัสข้อผิดพลาดของ API — web ใช้ `code` ตัดสินใจ (เช่น แสดงช่องที่ผิด, แปลภาษา)
  * ส่วนข้อความภาษาไทยและ HTTP status กำหนดฝั่ง API (apps/api/src/lib/http-error.ts)
  */
+
+
 export const ERROR_CODES = [
   "validation_error",
   "invalid_json",
@@ -16,7 +20,6 @@ export const ERROR_CODES = [
   "school_required",
   "school_not_found",
   "user_not_found",
-  "example_not_found",
   "manager_not_found",
   "manager_exists",
   "menu_grant_not_found",
@@ -37,8 +40,14 @@ export const ERROR_CODES = [
   "route_not_found",
   "too_many_attempts",
   "internal_error",
+  // รหัสของระบบงานที่กลุ่มงานเพิ่มเอง (./app/errors.ts)
+  ...APP_ERROR_CODES,
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
+/** รหัสข้อผิดพลาดของระบบงานที่กลุ่มงานเพิ่มเอง (ต้องมีครบใน apps/api/src/app/errors.ts) */
+export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
+/** รหัสของแกนเทมเพลต (ต้องมีครบใน apps/api/src/lib/http-error.ts) */
+export type CoreErrorCode = Exclude<ErrorCode, AppErrorCode>;
 
 /** รายละเอียดช่องที่ validate ไม่ผ่าน (ใช้กับ validation_error) */
 export type ValidationDetail = { path: string; message: string };

@@ -9,7 +9,7 @@ import { sendOk } from "./lib/respond";
 import { errorHandler } from "./middleware/error";
 import { startAuthCleanup } from "./modules/auth/auth.cleanup";
 import { auth_router } from "./modules/auth/auth.routes";
-import { examples_router } from "./modules/examples/examples.routes";
+import { registerAppRoutes } from "./app/routes";
 import { settings_router } from "./modules/settings/settings.routes";
 import { requestLogger } from "./middleware/request-logger";
 import { menu_router } from "./modules/menu/menu.routes";
@@ -40,8 +40,8 @@ app.use(requestLogger);
 
 app.get("/health", (_req, res) => sendOk(res, { status: "ok" }));
 app.use("/auth", auth_router);
-// ระบบงานของแอป: เพิ่ม router ของแต่ละระบบที่นี่
-app.use("/examples", examples_router);
+// ระบบงานของกลุ่มงาน: router ลงทะเบียนที่ app/routes.ts (จุดต่อ ไม่ต้องแก้ไฟล์นี้) ต้องอยู่หลัง requestLogger และก่อนตัวจัดการ 404
+registerAppRoutes(app);
 // หน้าตั้งค่าของแอป (เฉพาะผู้มีสิทธิ์ system_admin)
 app.use("/settings", settings_router);
 // สถานะการเชื่อมต่อระบบกลางและฐานข้อมูล (แถบสถานะบนหน้าเว็บ ต้องเข้าสู่ระบบ ยกเว้น /status/central ของหน้า login)

@@ -1,8 +1,12 @@
-import type { ErrorCode } from "@pcshs/shared";
+import type { CoreErrorCode, ErrorCode } from "@pcshs/shared";
 import { env } from "../config/env";
+import { APP_ERROR_DEFINITIONS } from "../app/errors";
 
-/** HTTP status และชื่อปัญหาภาษาไทยของแต่ละรหัส (Record บังคับให้ครบทุกรหัส) */
-export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: string }> = {
+/**
+ * HTTP status และชื่อปัญหาภาษาไทยของรหัสแกนเทมเพลต (Record บังคับให้ครบทุกรหัส)
+ * รหัสของระบบงานที่กลุ่มงานเพิ่มเองอยู่ที่ apps/api/src/app/errors.ts ไม่ต้องแก้ไฟล์นี้
+ */
+const CORE_ERROR_DEFINITIONS: Record<CoreErrorCode, { status: number; title: string }> = {
   validation_error: { status: 400, title: "ข้อมูลที่ส่งมาไม่ถูกต้อง" },
   invalid_json: { status: 400, title: "รูปแบบ JSON ไม่ถูกต้อง" },
   invalid_id: { status: 400, title: "รหัสไม่ถูกต้อง" },
@@ -17,7 +21,6 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   school_required: { status: 403, title: "บัญชีนี้ยังไม่ได้สังกัดโรงเรียนในระบบกลาง จึงใช้ระบบงานนี้ไม่ได้" },
   school_not_found: { status: 404, title: "ไม่พบโรงเรียนนี้ในระบบ (ต้องมีบัญชีของโรงเรียนนั้นเคยเข้าสู่ระบบก่อน)" },
   user_not_found: { status: 404, title: "ไม่พบผู้ใช้" },
-  example_not_found: { status: 404, title: "ไม่พบรายการ" },
   menu_grant_not_found: { status: 404, title: "ไม่พบสิทธิ์เมนูรายการนี้" },
   notification_not_found: { status: 404, title: "ไม่พบการแจ้งเตือนนี้" },
   test_too_soon: { status: 409, title: "เพิ่งส่งทดสอบไป กรุณารอสักครู่แล้วลองใหม่" },
@@ -43,6 +46,12 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: strin
   route_not_found: { status: 404, title: "ไม่พบเส้นทางที่ร้องขอ" },
   too_many_attempts: { status: 429, title: "ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่" },
   internal_error: { status: 500, title: "เกิดข้อผิดพลาดภายในระบบ" },
+};
+
+/** คำนิยามของทุกรหัส = แกนเทมเพลต + ระบบงาน (ขาดรหัสใดใน ERROR_CODES จะ typecheck ไม่ผ่านที่ตารางของส่วนนั้น) */
+export const ERROR_DEFINITIONS: Record<ErrorCode, { status: number; title: string }> = {
+  ...CORE_ERROR_DEFINITIONS,
+  ...APP_ERROR_DEFINITIONS,
 };
 
 const ERROR_TYPE_BASE_URL = (env.API_PUBLIC_URL ?? `http://localhost:${env.API_PORT}`).replace(

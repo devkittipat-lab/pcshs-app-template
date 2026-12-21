@@ -20,6 +20,7 @@
 | 10. การทดสอบ | [10-testing.md](docs/conventions/10-testing.md) | 8 KB | เขียนหรือรันเทสต์ |
 | 11. Logging และ Monitoring | [11-logging.md](docs/conventions/11-logging.md) | 17 KB | เพิ่ม log บันทึกการใช้งาน หรือหน้าสถานะ |
 | 12. หน้าตาและชุด UI (ฝั่ง Web) | [12-ui.md](docs/conventions/12-ui.md) | 38 KB | ทำหรือแก้หน้าจอ (skill ui-dev สรุปส่วนที่ใช้บ่อยไว้แล้ว อ่านไฟล์นี้เมื่อ skill ไม่พอ) |
+| เขตของไฟล์และการอัปเดตตามเทมเพลต | [template-update.md](docs/template-update.md) | 28 KB | เพิ่มระบบงานใหม่ (ลงทะเบียนที่ไฟล์จุดต่อ) หรืออัปเดตตามเทมเพลตรุ่นใหม่ อ่านหัวข้อ 1 ก่อนแก้ไฟล์ที่มากับเทมเพลต |
 
 งานส่วนใหญ่ใช้ skill ของโปรเจกต์พอ (`.claude/skills/`: `new-table` `new-menu` `ui-dev` `unsaved-changes` `e2e-check` `run-app` `opus-plan-sonnet-do`) skill สรุปขั้นตอนไว้แล้วและชี้มาที่หัวข้อในตารางนี้เมื่อต้องอ่านรายละเอียด
 

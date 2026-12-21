@@ -1,3 +1,4 @@
+import { APP_MENU_GRANT_MENUS } from "./app/resources";
 import { z } from "zod";
 import { ACCESS_ACTIONS, GRANTABLE_ACTIONS, type AccessAction, type GrantableResource } from "./permissions";
 import { APP_MANAGER_LEVELS } from "./app-managers";
@@ -31,9 +32,10 @@ import { APP_MANAGER_LEVELS } from "./app-managers";
  *                                          (บัญชีที่เคยเข้าสู่ระบบทั้งหมด; ใช้ POST เพราะคำค้นเป็นชื่อ/อีเมล)
  */
 
-/** เมนูที่ให้สิทธิ์จากหน้าเว็บได้ เรียงตามที่แสดง ชื่อคือชื่อที่ Dev เห็นในหน้า "สิทธิ์การเข้าถึงเมนู" เพิ่มระบบงานใหม่ให้เพิ่มที่นี่และที่ GRANTABLE_ACTIONS */
+/** เมนูที่ให้สิทธิ์จากหน้าเว็บได้ เรียงตามที่แสดง เมนูของระบบงานใหม่เพิ่มที่ APP_MENU_GRANT_MENUS ใน ./app/resources.ts (ไม่แก้ไฟล์นี้) ชื่อคือชื่อที่ Dev เห็นในหน้า "สิทธิ์การเข้าถึงเมนู" เพิ่มระบบงานใหม่ให้เพิ่มที่นี่และที่ GRANTABLE_ACTIONS */
 export const MENU_GRANT_MENUS: ReadonlyArray<{ resource: GrantableResource; name: string; detail: string }> = [
-  { resource: "example", name: "ระบบตัวอย่าง", detail: "เมนู \"รายการของฉัน\" ผู้ใช้เห็นและจัดการเฉพาะรายการที่ตัวเองสร้าง" },
+  // เมนูของระบบงานที่กลุ่มงานเพิ่มเอง (./app/resources.ts)
+  ...APP_MENU_GRANT_MENUS,
   { resource: "app_settings", name: "หน้าเกี่ยวกับ", detail: "ทุกคนอ่านได้อยู่แล้ว สิทธิ์นี้ใช้แก้เนื้อหาของหน้า" },
 ];
 

@@ -1,0 +1,13 @@
+{
+  "note": "จุดต่อของระบบงาน (ไฟล์ของกลุ่มงาน): ลงทะเบียน Postgres schema และตัวย่อตารางของระบบงานที่กลุ่มงานสร้างเอง เทมเพลตไม่แก้ไฟล์นี้หลังรุ่น 1.0.0 (docs/template-update.md) ตรวจโดย tools/check/table-names.mjs และ packages/db/drizzle.config.ts อ่านรายการ schema จากที่นี่เป็น schemaFilter ลงทะเบียนที่นี่ที่เดียว ห้ามนิยาม auth หรือ public ซ้ำ (เป็นของ table-names.json) ต้องถามเจ้าของโปรเจกต์ก่อนเสมอ",
+  "schemas": {},
+  "example": {
+    "note": "ตัวอย่างรูปแบบ (คัดลอกไปใส่ใน schemas ข้างบนแล้วแก้ ห้ามใช้เป็นชื่อจริง): คีย์ = ชื่อ Postgres schema = ชื่อโฟลเดอร์ใน packages/db/src/schema/ ตารางในนั้นต้องขึ้นต้นด้วยตัวย่อที่ลงทะเบียนไว้",
+    "leave_schema_name_here": {
+      "rule": "prefix",
+      "about": "คำอธิบายระบบงานสั้น ๆ",
+      "prefixes": { "xx_": "ระบบย่อย" }
+    }
+  },
+  "existing": {}
+}

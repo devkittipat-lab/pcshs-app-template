@@ -7,9 +7,9 @@ description: ขั้นตอนเพิ่มหรือแก้ตาร�
 
 1. **ถามเจ้าของโปรเจกต์ก่อนเสมอ**: Postgres schema อะไร และตัวย่อ 2-5 ตัวอักษร ห้ามเลือกเอง `auth` กับ `public` ปิด ไม่รับตารางใหม่ (ตัวตรวจจับ)
 2. schema ใหม่ครั้งแรก ทำครบ 3 ที่
-   - `tools/check/table-names.json` เพิ่ม `schemas.<ชื่อ>` = `{"rule":"prefix","about":"…","prefixes":{"xx_":"…"}}` ห้ามเพิ่มชื่อลง `existing`
-   - `packages/db/src/schema/<ชื่อ>/schema.ts`: `export const <ชื่อ>_schema = pgSchema("<ชื่อ>")` (แบบ `auth/schema.ts`) กับ `index.ts` แล้ว `export * from "./<ชื่อ>"` ใน `schema/index.ts`
-   - เพิ่มชื่อใน `schemaFilter` ของ `packages/db/drizzle.config.ts` (ลืม = db:push ข้ามตาราง)
+   - `tools/check/table-names.app.json` (ไฟล์ของกลุ่มงาน ห้ามแก้ `table-names.json`) เพิ่ม `schemas.<ชื่อ>` = `{"rule":"prefix","about":"…","prefixes":{"xx_":"…"}}` ห้ามเพิ่มชื่อลง `existing`
+   - `packages/db/src/schema/<ชื่อ>/schema.ts`: `export const <ชื่อ>_schema = pgSchema("<ชื่อ>")` (แบบ `auth/schema.ts`) กับ `index.ts` แล้ว `export * from "./<ชื่อ>"` ใน `schema/app.ts` (ไฟล์ของกลุ่มงาน ห้ามแก้ `schema/index.ts`)
+   - ไม่ต้องแก้ `drizzle.config.ts`: `schemaFilter` อ่าน schema จาก `table-names.app.json` เอง (ไม่ลงทะเบียน = db:push ข้ามตาราง)
 3. ตาราง: `<ชื่อ>_schema.table("xx_ชื่อ", {…}, (t) => [...])` ห้าม `pgTable` นอก public
    - ชื่อตัวเล็ก คั่น `_` ยาวไม่เกิน 63 ทุกตารางขึ้นต้น `xx_` ชื่อ property ในโค้ดไม่ต้องมี prefix
    - index/constraint ขึ้นต้นด้วยชื่อตารางเต็ม `xx_scores_item_idx` · SQL เขียนเองใช้ `<schema>.xx_scores`
@@ -18,7 +18,7 @@ description: ขั้นตอนเพิ่มหรือแก้ตาร�
    - ตารางงานของโรงเรียน: `school_id: text().notNull()` + index คู่กับ `created_at`
    - ผู้สร้าง/เจ้าของ: `uuid().notNull().references(() => users.id, { onDelete: "restrict" })` (import จาก `../public/users`)
    - ค่าที่เลือกได้: `text({ enum: X })` จาก `@pcshs/shared` และกฎที่ต้องจริงเสมอต้องมี constraint (unique, check, FK) ไม่พึ่ง service อย่างเดียว (CONVENTIONS 9.3)
-   - zod schema และ type ของข้อมูลไว้ `packages/shared/src/<ระบบ>.ts` (ลอก `examples.ts`) export ใน `index.ts`
+   - zod schema และ type ของข้อมูลไว้ `packages/shared/src/app/<ระบบ>.ts` (ลอก `examples.ts`) export ใน `app/index.ts`
 5. **ห้ามเก็บซ้ำกับระบบกลาง** (CONVENTIONS 6.6.5): คน = `uuid` อ้าง `users.id` · โรงเรียน = `school_id` · ชื่อ อีเมล ชั้น ห้อง บทบาท ตำแหน่ง รายชื่อนักเรียน/บุคลากร ดึงด้วย join หรือ `core_data` ข้อมูลอ่อนไหวห้ามเก็บ ผู้ใช้ขอให้เก็บซ้ำ = หยุดและอธิบายทางที่ถูก
 6. ตรวจ ต้องผ่านทั้งสอง
    - `node tools/check/table-names.mjs`

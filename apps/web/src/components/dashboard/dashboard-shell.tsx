@@ -16,6 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_NAME } from "@/lib/app-info";
 import { AccessProvider } from "./access-provider";
 import { AppSidebar } from "./app-sidebar";
+import { APP_PAGE_TITLES } from "./app-systems";
 import { AuthGate } from "./auth-gate";
 import { ConnectionStatusBar, ConnectionStatusProvider } from "./connection-status";
 import { IdleLogout } from "./idle-logout";
@@ -74,12 +75,9 @@ function PageContent({ children }: { children: ReactNode }) {
   );
 }
 
-/** ชื่อหน้าใน breadcrumb ตาม path (หน้าใหม่ที่ไม่ได้ใส่ไว้จะขึ้นเป็น "หน้าแรก" เพิ่มรายการที่นี่เมื่อสร้างหน้าใหม่) */
-const PAGE_TITLES: Record<string, string> = {
+/** ชื่อหน้าใน breadcrumb ตาม path ของหน้าในเทมเพลต (หน้าที่ไม่ได้ใส่ไว้จะขึ้นเป็น "หน้าแรก") หน้าของกลุ่มงานเพิ่มที่ APP_PAGE_TITLES ใน app-systems.ts ไม่ต้องแก้ตรงนี้ */
+const CORE_PAGE_TITLES: Record<string, string> = {
   "/dashboard": "หน้าแรก",
-  "/dashboard/examples": "รายการของฉัน",
-  "/dashboard/school/examples": "รายการของโรงเรียน",
-  "/dashboard/group/examples": "รายการทุกโรงเรียน",
   "/dashboard/account": "บัญชีและสิทธิ์ของฉัน",
   "/dashboard/settings/sso": "ตั้งค่า Callback (SSO)",
   "/dashboard/settings/server": "สถานะเซิร์ฟเวอร์",
@@ -88,6 +86,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/components": "Components",
   "/dashboard/about": "เกี่ยวกับ",
 };
+
+const PAGE_TITLES: Record<string, string> = { ...CORE_PAGE_TITLES, ...APP_PAGE_TITLES };
 
 /** breadcrumb ของส่วนหัว: ระบบงานที่เลือกอยู่ › หน้าปัจจุบัน */
 function DashboardBreadcrumb() {

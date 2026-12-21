@@ -11,17 +11,18 @@
  * บทบาทและรหัสที่ระบบกลางส่งมาจริงดูได้ที่หน้า "บัญชีและสิทธิ์ของฉัน" (/dashboard/account) หลังเข้าสู่ระบบ
  */
 
+import { APP_GRANTABLE_ACTIONS, APP_RESOURCES, APP_ROLE_ACCESS } from "./app/resources";
+
 /**
  * รหัสระบบงาน (resource) ที่แอปนี้ใช้ตรวจสิทธิ์ ต้องตรงกับรหัสของส่วนกลางทุกตัวอักษร
- * เพิ่มระบบงานใหม่ = เพิ่มรหัสที่นี่ แล้วใช้กับ requireAccess (API) / useAccess().can และ systems.ts (เว็บ)
- * `example` = ระบบตัวอย่าง (modules/examples) ลบทิ้งได้เมื่อเริ่มทำงานจริง
+ * เพิ่มระบบงานใหม่ = เพิ่มรหัสใน APP_RESOURCES ของ ./app/resources.ts (ไฟล์ของกลุ่มงาน ไม่แก้ไฟล์นี้) แล้วใช้กับ requireAccess (API) / useAccess().can และ systems.ts (เว็บ)
  * `app_settings` = แก้เนื้อหาหน้า "เกี่ยวกับ" ของแอปนี้ ระบบกลางไม่มีระบบงานนี้ ให้สิทธิ์ผ่าน ROLE_ACCESS หรือหน้า "สิทธิ์การเข้าถึงเมนู"
  * `system_admin` = เมนูของผู้จัดการระบบ (Components, สถานะเซิร์ฟเวอร์, ตรวจจับการโจมตี, ตั้งค่า Callback (SSO), ผู้จัดการระบบ)
  *   ไม่ได้มาจากระบบกลางและไม่ได้มาจาก ROLE_ACCESS: ได้จากรายชื่อในตาราง auth.system_managers ของแอปนี้เท่านั้น (ดู system-managers.ts)
  *   read = ผู้จัดการระบบทุกคน · update = เจ้าของ (คนแรก) ใช้เพิ่ม/ถอนผู้จัดการ
  *   ถ้าระบบกลางส่งสิทธิ์ชื่อนี้มา ให้ทิ้ง (effectiveAccess ตัดออก) กันการได้สิทธิ์จากนอกแอป
  */
-export const RESOURCES = ["example", "app_settings", "system_admin", "school_manager", "group_manager"] as const;
+export const RESOURCES = [...APP_RESOURCES, "app_settings", "system_admin", "school_manager", "group_manager"] as const;
 
 /**
  * resource ที่แอปนี้ให้เองจากรายชื่อในฐานข้อมูลของแอป (ไม่รับจากระบบกลางและห้ามใส่ใน ROLE_ACCESS)
@@ -42,7 +43,7 @@ export type AccessAction = (typeof ACCESS_ACTIONS)[number];
  * ห้ามใส่ LOCAL_RESOURCES ในนี้ (ระดับ Dev / ผู้จัดการ ให้จากหน้า "กำหนดผู้ดูแล" เท่านั้น) ระบบงานใหม่ที่อยากให้ตั้งสิทธิ์จากหน้าเว็บได้ให้เพิ่มที่นี่
  */
 export const GRANTABLE_ACTIONS = {
-  example: ["read", "create", "update", "delete"],
+  ...APP_GRANTABLE_ACTIONS,
   app_settings: ["update"],
 } as const satisfies Partial<Record<Exclude<Resource, (typeof LOCAL_RESOURCES)[number]>, readonly AccessAction[]>>;
 export type GrantableResource = keyof typeof GRANTABLE_ACTIONS;
@@ -55,13 +56,34 @@ export type PermissionMap = Record<string, string[]>;
  * ชื่อบทบาทเป็นของส่วนกลาง (PCSHS Data Center ส่ง student, personnel, teacher, staff, super_admin ดู KNOWN_ROLES)
  * แก้ค่านี้ต้องผ่านการรีวิว เพราะเป็นการให้สิทธิ์ทุกคนที่มีบทบาทนั้นโดยไม่ผ่านหน้า "สิทธิ์การเข้าถึงเมนู"
  */
-export const ROLE_ACCESS: Readonly<Record<string, Partial<Record<Resource, readonly AccessAction[]>>>> = {
+const CORE_ROLE_ACCESS: Readonly<Record<string, Partial<Record<Resource, readonly AccessAction[]>>>> = {
   // update = แก้เนื้อหาหน้า "เกี่ยวกับ" จากหน้าเว็บ (เจ้าของโปรเจกต์อนุมัติ 2026-12-03)
   // เมนูตั้งค่าระบบย้ายไปใช้สิทธิ์ system_admin (รายชื่อผู้จัดการระบบ) ตั้งแต่ 2026-12-04 ห้ามใส่ system_admin ในนี้
   // PCSHS Data Center ไม่ส่งบทบาท school_admin บรรทัดนี้จึงไม่ให้สิทธิ์ใครตอนนี้ (คงไว้ ไม่เปลี่ยนสิทธิ์เงียบๆ รอเจ้าของโปรเจกต์ตัดสิน 2026-12-07)
   // ระหว่างนี้ Dev ให้ app_settings: update จากหน้า "สิทธิ์การเข้าถึงเมนู" แทนได้
   school_admin: { app_settings: ["update"] },
 };
+
+/** สิทธิ์ตามบทบาท: ของแกน (ด้านบน) รวมกับของระบบงานใน ./app/resources.ts (APP_ROLE_ACCESS) การกระทำของ resource เดียวกันบวกกัน */
+export const ROLE_ACCESS: Readonly<Record<string, Partial<Record<Resource, readonly AccessAction[]>>>> = mergeRoleAccess(
+  CORE_ROLE_ACCESS,
+  APP_ROLE_ACCESS,
+);
+
+function mergeRoleAccess(
+  ...sources: Readonly<Record<string, Partial<Record<Resource, readonly AccessAction[]>>>>[]
+): Record<string, Partial<Record<Resource, readonly AccessAction[]>>> {
+  const merged: Record<string, Partial<Record<Resource, readonly AccessAction[]>>> = {};
+  for (const source of sources) {
+    for (const [role, access] of Object.entries(source)) {
+      const target = (merged[role] ??= {});
+      for (const [resource, actions] of Object.entries(access) as [Resource, readonly AccessAction[]][]) {
+        target[resource] = [...new Set([...(target[resource] ?? []), ...actions])];
+      }
+    }
+  }
+  return merged;
+}
 
 /** สิทธิ์ที่ได้จริงของผู้ใช้ปัจจุบัน ที่ API ส่งให้เว็บใช้ซ่อน/แสดงเมนู (การตรวจจริงอยู่ที่ API เสมอ) */
 export type AccessSnapshot = {

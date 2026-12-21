@@ -10,7 +10,7 @@
       "about": "ตารางแกนของเทมเพลต (users, request_logs ฯลฯ) ระบบงานใหม่ห้ามเพิ่มที่นี่ ให้เปิด Postgres schema ของงานเอง"
     }
   },
-  "new_schema_rule": "ระบบงานใหม่ต้องเปิด Postgres schema ของตัวเอง (โฟลเดอร์ใน packages/db/src/schema/ ชื่อตรงกับ pgSchema) แล้วเพิ่มที่นี่เป็น {\"rule\":\"prefix\",\"about\":\"...\",\"prefixes\":{\"xx_\":\"ระบบย่อย\"}} ตารางในนั้นขึ้นต้นด้วยตัวย่อที่ลงทะเบียนไว้ และต้องเพิ่มชื่อ schema ใน schemaFilter ของ packages/db/drizzle.config.ts ด้วย ต้องถามเจ้าของโปรเจกต์ก่อนเสมอ",
+  "new_schema_rule": "ระบบงานใหม่ต้องเปิด Postgres schema ของตัวเอง (โฟลเดอร์ใน packages/db/src/schema/ ชื่อตรงกับ pgSchema แล้ว export ที่ packages/db/src/schema/app.ts) และลงทะเบียนที่ tools/check/table-names.app.json (ไม่แก้ไฟล์นี้) เป็น {\"rule\":\"prefix\",\"about\":\"...\",\"prefixes\":{\"xx_\":\"ระบบย่อย\"}} ตารางในนั้นต้องขึ้นต้นด้วยตัวย่อที่ลงทะเบียนไว้ drizzle.config.ts อ่านรายชื่อ schema จากไฟล์นั้นเป็น schemaFilter เอง ต้องถามเจ้าของโปรเจกต์ก่อนเสมอ",
   "existing_note": "existing = ตารางที่มีมาในเทมเพลต ใช้ชื่อเดิมต่อได้ ห้ามเพิ่มชื่อตารางของระบบงานใหม่ลงที่นี่เพื่อให้ตัวตรวจผ่าน ตาราง examples เป็นแบบอย่างของเทมเพลต (ลบได้เมื่อเริ่มงานจริง)",
   "existing": {
     "auth": ["app_managers", "login_events", "menu_grants", "refresh_tokens", "sso_requests", "system_managers", "menu_pins", "notifications"],

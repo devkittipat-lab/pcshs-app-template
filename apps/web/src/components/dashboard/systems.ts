@@ -1,9 +1,10 @@
-import { Activity, Building2, House, Info, KeyRound, LayoutGrid, ListChecks, NotebookPen, School, Settings, UserCog, UserRound, type AppIcon } from "@/components/ui/icons";
+import { Activity, Building2, House, Info, KeyRound, LayoutGrid, ListChecks, School, Settings, UserCog, UserRound, type AppIcon } from "@/components/ui/icons";
 import type { AccessAction, Resource } from "@pcshs/shared";
+import { APP_SYSTEMS } from "./app-systems";
 import type { NavItem } from "./nav-main";
 
-/** รหัสระบบงานในแอปนี้ (เพิ่มเมื่อมีระบบงานใหม่) */
-export type SystemKey = "example" | "example_school" | "example_group" | "dev";
+/** รหัสระบบงาน: "dev" ของเทมเพลตกับรหัสที่กลุ่มงานตั้งเองใน app-systems.ts (ไม่ซ้ำกัน) */
+export type SystemKey = string;
 
 /**
  * ส่วนของเมนูตาม "ระดับของผู้ใช้" (เรียงจากบนลงล่างใน sidebar):
@@ -113,42 +114,12 @@ export function visibleNav(items: ReadonlyArray<NavItem>, can: CanFn): NavItem[]
 
 /**
  * ระบบงานของแอปนี้: แต่ละระบบเป็นหนึ่งกลุ่มเมนูใน sidebar (แสดงทุกระบบที่มีสิทธิ์ในเมนูเดียว ไม่มีการสลับระบบ)
- * กลุ่มงานส่วนใหญ่มีระบบเดียว ถ้ามีหลายระบบย่อย (เช่น งานบุคคล: ทะเบียนบุคลากร / การลา / ประเมิน) เพิ่มเป็นรายการในนี้
+ * ประกอบจากระบบงานของกลุ่มงาน (APP_SYSTEMS ใน app-systems.ts เพิ่มเมนูใหม่ที่นั่น ไม่ต้องแก้ไฟล์นี้) ตามด้วยเมนูตั้งค่าระบบของเทมเพลต (ส่วน DEV)
  * `access` ของแต่ละเมนู = สิทธิ์ที่ต้องมีจึงจะเห็นรายการนั้น (สิทธิ์มาจากระบบกลาง ดู README หัวข้อ "สิทธิ์")
- *
- * เพิ่มเมนูใหม่ต้องเลือก "ส่วน" (section) ตามว่าหน้านั้นให้ใครดูข้อมูลระดับไหน แล้วใช้สิทธิ์ให้ตรงกับส่วนนั้น:
- *   section "user"   หน้าที่ผู้ใช้ทุกคนดูข้อมูลของตัวเอง     resource = สิทธิ์ของระบบงานนั้น (เช่น example) หรือไม่ระบุ
- *   section "school" หน้าที่ผู้จัดการโรงเรียนดูทั้งโรงเรียน    resource และ access = "school_manager"
- *   section "group"  หน้าที่ผู้จัดการกลุ่มดูทุกโรงเรียน        resource และ access = "group_manager"
- *   section "dev"    หน้าตั้งค่าระบบสำหรับ Dev                resource และ access = "system_admin"
- * ระบบงานหนึ่งมักมีครบสามระดับ (ดูระบบตัวอย่างด้านล่าง: หน้าเดียวกันแต่ขอบเขตข้อมูลต่างกัน) แยกเป็นสามรายการตามส่วน
- * ซ่อนเมนูเป็นแค่หน้าตา ฝั่ง API ต้องตรวจสิทธิ์และจำกัดข้อมูลตามระดับเองทุกคำขอ (ดู examples.ts ใน @pcshs/shared)
+ * วิธีเลือกส่วน (section) และสิทธิ์ของเมนูใหม่ อ่านที่หัวไฟล์ app-systems.ts
  */
 export const SYSTEMS: ReadonlyArray<AppSystem> = [
-  {
-    key: "example",
-    name: "ระบบตัวอย่าง",
-    icon: NotebookPen,
-    section: "user",
-    resource: "example",
-    nav: [{ title: "รายการของฉัน", icon: NotebookPen, href: "/dashboard/examples", access: { resource: "example", action: "read" } }],
-  },
-  {
-    key: "example_school",
-    name: "ระบบตัวอย่าง",
-    icon: NotebookPen,
-    section: "school",
-    resource: "school_manager",
-    nav: [{ title: "รายการของโรงเรียน", icon: School, href: "/dashboard/school/examples", access: { resource: "school_manager", action: "read" } }],
-  },
-  {
-    key: "example_group",
-    name: "ระบบตัวอย่าง",
-    icon: NotebookPen,
-    section: "group",
-    resource: "group_manager",
-    nav: [{ title: "รายการทุกโรงเรียน", icon: Building2, href: "/dashboard/group/examples", access: { resource: "group_manager", action: "read" } }],
-  },
+  ...APP_SYSTEMS,
   {
     // เมนูสำหรับผู้พัฒนา/ผู้จัดการระบบ: เห็นเฉพาะผู้มีสิทธิ์ system_admin (รายชื่อผู้จัดการ ดู system-managers.ts และ app-managers.ts ใน @pcshs/shared)
     // Dev ทุกคนกำหนดผู้จัดการโรงเรียน/ผู้จัดการกลุ่มได้ ส่วนการเพิ่ม/ถอน Dev ด้วยกันทำได้เฉพาะเจ้าของ (system_admin: update)

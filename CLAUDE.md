@@ -19,6 +19,7 @@
 | เพิ่มเมนู หน้า หรือระบบงานใหม่ | `new-menu` |
 | ทำหรือแก้หน้าจอ | `ui-dev` (ชุด UI กลางที่ `/dashboard/components` เท่านั้น ใช้ได้ทั้ง desktop และมือถือ) ฟอร์มที่แก้ค้างได้ใช้ `unsaved-changes` |
 | รันหรือดูผล | `run-app` (`npm run dev` บนเซิร์ฟเวอร์จริงต้อง build เสมอ) |
+| อัปเดตตามเทมเพลตรุ่นใหม่ | `template-update` (ขั้นตอนเต็ม `docs/template-update.md`) |
 | ตรวจก่อนบอกว่าเสร็จ | `e2e-check` (`pnpm typecheck` ต้อง `corepack enable` ก่อน และ `bash tools/e2e/check.sh` ขณะ `npm run dev` รันอยู่ สิ่งที่ต้องเข้าสู่ระบบให้ผู้ใช้ตรวจด้วยบัญชีจริง) |
 
 ## กติกาที่ห้ามพลาด
@@ -33,4 +34,5 @@
 - **ข้อมูลจริงเท่านั้น**: ระบบต่อ PCSHS Data Center และฐานข้อมูลจริง ไม่มีระบบกลางจำลอง ห้ามสร้างหรือเสนอโหมด mockup
 - **เว็บ**: Next.js 16 อ่าน [apps/web/AGENTS.md](apps/web/AGENTS.md) และเอกสารใน `apps/web/node_modules/next/dist/docs/` เฉพาะเรื่องที่ไม่แน่ใจ ไม่มีโหมดมืด สีหลักน้ำเงิน ฟอนต์ IBM Plex Sans Thai มุมโค้ง 10px
 - **Git**: ทำตาม CONVENTIONS 7.3 ห้าม commit `.env`, secret, ข้อมูลจริง และ `node_modules` (ห้ามแก้ `.gitignore` ให้หลุด)
-- เมื่อโค้ดเปลี่ยน อัปเดต "สถานะปัจจุบัน" ในไฟล์ของหัวข้อที่เกี่ยวข้องใน `docs/conventions/`
+- **เขตของไฟล์** (`docs/template-update.md` หัวข้อ 1): ระบบงานของกลุ่มงานลงทะเบียนที่ไฟล์จุดต่อเท่านั้น (`packages/shared/src/app/`, `apps/api/src/app/`, `packages/db/src/schema/app.ts`, `tools/check/table-names.app.json`, `tools/e2e/check.app.sh`, `tools/e2e/shots.app.mjs`, `apps/web/src/components/dashboard/app-systems.ts`) และเขียนโค้ดในไฟล์ใหม่ของตัวเอง **ห้ามแก้ไฟล์แกนของเทมเพลต** เพื่อเพิ่มระบบงาน จำเป็นต้องแก้จริงให้บอกผู้ใช้ก่อน ใส่ `// APP-PATCH: <เหตุผล>` และจดใน `docs/app/core-patches.md`
+- เมื่อโค้ดของระบบงานเปลี่ยน อัปเดต "สถานะปัจจุบัน" ใน `docs/app/<ระบบ>.md` (งานที่แก้ตัวเทมเพลตเอง: แก้ที่ `docs/conventions/` เพิ่มรายการใน `CHANGELOG.md` และเลขใน `.template-version`)

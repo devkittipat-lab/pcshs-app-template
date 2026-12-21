@@ -12,14 +12,16 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { APP_PAGES, APP_PERSONA_ACCESS, appFixtures } from "./shots.app.mjs";
 
 const WEB = process.env.WEB_ORIGIN ?? "http://localhost:3000";
 const API = process.env.API_URL ?? "http://localhost:4000";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PORT = 9333;
 const OUT = "tools/e2e/.out/shots";
-// เพิ่มหน้าใหม่ที่นี่
-const PAGES = ["/login", "/dashboard", "/dashboard/examples", "/dashboard/school/examples", "/dashboard/group/examples", "/dashboard/account", "/dashboard/about", "/dashboard/settings/sso", "/dashboard/settings/server", "/dashboard/settings/server?tab=security", "/dashboard/settings/managers", "/dashboard/settings/menu-access", "/dashboard/components"];
+// หน้าของเทมเพลต (หน้าของระบบงานที่กลุ่มงานสร้างเอง เพิ่มที่ APP_PAGES ใน tools/e2e/shots.app.mjs)
+const CORE_PAGES = ["/login", "/dashboard", "/dashboard/account", "/dashboard/about", "/dashboard/settings/sso", "/dashboard/settings/server", "/dashboard/settings/server?tab=security", "/dashboard/settings/managers", "/dashboard/settings/menu-access", "/dashboard/components"];
+const PAGES = [...CORE_PAGES, ...APP_PAGES];
 const DEFAULT_VIEWPORTS = {
   desktop: { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
   mobile: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
@@ -41,16 +43,18 @@ const NOW = "2026-12-03T09:30:00.000Z";
 // teacher = ผู้ใช้ทั่วไป · devonly = Dev ที่ไม่มีเมนูงาน · schoolmgr = ผู้จัดการโรงเรียนอย่างเดียว · groupmgr = ผู้จัดการกลุ่มอย่างเดียว
 const ALL_ACTIONS = ["create", "delete", "read", "update"];
 const PERSONAS = {
-  admin: { roles: ["personnel", "teacher"], access: { example: ALL_ACTIONS, app_settings: ["update"], system_admin: ["read", "update"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS, staff: ["read"] } },
-  manager: { roles: ["personnel"], access: { example: ["read"], system_admin: ["read"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS }, via_dev: ["school_manager", "group_manager"] },
-  newadmin: { roles: ["personnel", "teacher"], access: { example: ["read"] } },
-  teacher: { roles: ["personnel", "teacher"], access: { example: ["read"] } },
-  schoolmgr: { roles: ["personnel"], access: { example: ["create", "read", "update"], school_manager: ALL_ACTIONS } },
-  groupmgr: { roles: ["personnel"], access: { example: ["read"], group_manager: ALL_ACTIONS } },
+  admin: { roles: ["personnel", "teacher"], access: { app_settings: ["update"], system_admin: ["read", "update"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS, staff: ["read"] } },
+  manager: { roles: ["personnel"], access: { system_admin: ["read"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS }, via_dev: ["school_manager", "group_manager"] },
+  newadmin: { roles: ["personnel", "teacher"], access: {} },
+  teacher: { roles: ["personnel", "teacher"], access: {} },
+  schoolmgr: { roles: ["personnel"], access: { school_manager: ALL_ACTIONS } },
+  groupmgr: { roles: ["personnel"], access: { group_manager: ALL_ACTIONS } },
   // devonly = Dev ที่ไม่มีสิทธิ์ใช้ระบบงานเลย (หน้าแรกขึ้นสถานะว่าง เมนูมีแต่ส่วน DEV)
   devonly: { roles: ["personnel"], access: { system_admin: ["read", "update"], school_manager: ALL_ACTIONS, group_manager: ALL_ACTIONS }, via_dev: ["school_manager", "group_manager"] },
 };
-const persona = { via_dev: [], ...(PERSONAS[process.env.SHOTS_USER ?? "admin"] ?? PERSONAS.admin) };
+const PERSONA_NAME = process.env.SHOTS_USER && PERSONAS[process.env.SHOTS_USER] ? process.env.SHOTS_USER : "admin";
+// สิทธิ์ของระบบงานที่กลุ่มงานสร้างเองรวมเข้ามาจาก APP_PERSONA_ACCESS ใน tools/e2e/shots.app.mjs
+const persona = { via_dev: [], ...PERSONAS[PERSONA_NAME], access: { ...APP_PERSONA_ACCESS[PERSONA_NAME], ...PERSONAS[PERSONA_NAME].access } };
 const USER = {
   id: "00000000-0000-7000-8000-000000000001",
   sub: "preview-user",
@@ -65,49 +69,6 @@ const USER = {
   last_login_at: NOW,
   created_at: NOW,
 };
-// ข้อมูลสามระดับ: ของฉัน (created_by = USER) · ของโรงเรียนฉัน (ผู้สร้างคนอื่นในโรงเรียนเดียวกัน) · โรงเรียนอื่น (เห็นเฉพาะ scope=all)
-const SCHOOLS = [
-  { school_id: USER.school_id, school_name: USER.school_name },
-  { school_id: "school-phetchaburi", school_name: "โรงเรียนวิทยาศาสตร์จุฬาภรณราชวิทยาลัย เพชรบุรี" },
-  { school_id: "school-loei", school_name: "โรงเรียนวิทยาศาสตร์จุฬาภรณราชวิทยาลัย เลย" },
-  { school_id: "school-unknown", school_name: null },
-];
-const example = (n, school, creator, title, status, detail = "") => ({
-  id: `00000000-0000-7000-8000-0000000001${String(n).padStart(2, "0")}`,
-  school_id: school.school_id,
-  school_name: school.school_name,
-  title,
-  detail,
-  status,
-  created_by: creator === USER.name ? USER.id : `00000000-0000-7000-8000-0000000002${String(n).padStart(2, "0")}`,
-  creator_name: creator,
-  created_at: NOW,
-  updated_at: NOW,
-});
-const EXAMPLES = [
-  example(1, SCHOOLS[0], USER.name, "ขออนุมัติจัดซื้อวัสดุห้องปฏิบัติการ", "draft", "วัสดุสิ้นเปลืองสำหรับภาคเรียนที่ 2"),
-  example(2, SCHOOLS[0], USER.name, "รายงานผลการอบรมครูประจำปี", "done", "ส่งกลุ่มบริหารงานบุคคลแล้ว"),
-  example(3, SCHOOLS[0], USER.name, "แผนกิจกรรมสัปดาห์วิทยาศาสตร์", "draft"),
-  example(4, SCHOOLS[0], "นายสมชาย ผู้ดูแลระบบที่มีชื่อยาวมากเพื่อทดสอบการตัดข้อความ", "ขอใช้ห้องประชุมใหญ่สำหรับการประชุมผู้ปกครองภาคเรียนที่ 1 ประจำปีการศึกษา 2569", "done", "ได้รับอนุมัติแล้ว"),
-  example(5, SCHOOLS[0], "นางสาวมาลี ใจดี", "สรุปผลการแข่งขันวิชาการระดับภูมิภาค", "draft"),
-  example(6, SCHOOLS[1], "นายประสิทธิ์ ทดสอบระบบ", "แผนพัฒนาห้องสมุดประจำปี", "draft", "รอกลุ่มบริหารทั่วไปตรวจ"),
-  example(7, SCHOOLS[1], "ครูสุดา ตัวอย่าง", "ขอเบิกครุภัณฑ์คอมพิวเตอร์", "done"),
-  example(8, SCHOOLS[2], "ครูวิชัย ตัวอย่าง", "รายงานการใช้งบประมาณไตรมาสที่ 1", "done", "ตรวจแล้ว"),
-  example(9, SCHOOLS[3], "ครูไม่ทราบสังกัด", "รายการทดสอบที่ไม่มีชื่อโรงเรียน", "draft"),
-];
-// ตอบตาม query ของ GET /examples: scope (mine/school/all) status และ school_id (เฉพาะ all)
-const listExamples = (url) => {
-  const scope = url.searchParams.get("scope") ?? "mine";
-  const status = url.searchParams.get("status");
-  const school_id = url.searchParams.get("school_id");
-  const items = EXAMPLES.filter(
-    (item) =>
-      (scope === "all" ? !school_id || item.school_id === school_id : scope === "school" ? item.school_id === USER.school_id : item.created_by === USER.id) &&
-      (!status || item.status === status),
-  );
-  return { items, page: 1, page_size: 20, total: items.length, total_pages: 1 };
-};
-const EXAMPLE_SCHOOLS = SCHOOLS.map((school) => ({ ...school, count: EXAMPLES.filter((item) => item.school_id === school.school_id).length }));
 // ประวัติสถานะ 90 วัน: 20 วันแรกยังไม่มีข้อมูล มีวันติดขัดกระจายอยู่ เพื่อให้เห็นทุกสีของแถบ
 const statusDays = (dips) =>
   Array.from({ length: 90 }, (_item, index) => ({
@@ -313,8 +274,6 @@ const FIXTURES = {
     updated_at: NOW,
     updated_by_name: USER.name,
   },
-  "GET /examples": listExamples,
-  "GET /examples/schools": { items: EXAMPLE_SCHOOLS },
   "GET /settings/sso": {
     redirect_uri: "https://api.example.com/auth/callback",
     issuer: "https://auth.example.com",
@@ -360,6 +319,8 @@ const FIXTURES = {
       unknown_datasets: ["library_loans"],
     },
   },
+  // endpoint ของระบบงานที่กลุ่มงานสร้างเอง (เพิ่มที่ appFixtures ใน tools/e2e/shots.app.mjs)
+  ...appFixtures({ USER, NOW }),
 };
 
 // SHOTS_DO = โค้ด JS ที่รันในหน้าก่อนถ่าย (เช่น กดปุ่มเปิดเมนู) SHOTS_NAME = คำต่อท้ายชื่อไฟล์ ใช้ถ่ายสถานะที่ต้องกดก่อนจึงเห็น
@@ -408,7 +369,7 @@ try {
       const fixture = FIXTURES[key];
       const body = typeof fixture === "function" ? fixture(new URL(request.url)) : fixture;
       const status = request.method === "OPTIONS" ? 204 : body === undefined ? 404 : 200;
-      if (status === 404) problems.push(`ไม่มีข้อมูลตัวอย่างของ ${key} (เพิ่มใน FIXTURES ของ tools/e2e/shots.mjs)`);
+      if (status === 404) problems.push(`ไม่มีข้อมูลตัวอย่างของ ${key} (เพิ่มใน FIXTURES ของ tools/e2e/shots.mjs หรือ appFixtures ของ tools/e2e/shots.app.mjs)`);
       const payload = status === 200 ? JSON.stringify(body) : status === 404 ? JSON.stringify({ title: "ไม่มีข้อมูลตัวอย่าง", code: "not_found", status: 404 }) : "";
       void send("Fetch.fulfillRequest", { requestId, responseCode: status, responseHeaders: cors, body: Buffer.from(payload).toString("base64") });
       return;

@@ -2,7 +2,6 @@ export * from "./pagination";
 export * from "./user";
 export * from "./permissions";
 export * from "./auth";
-export * from "./examples";
 export * from "./settings";
 export * from "./api";
 export * from "./status";
@@ -16,3 +15,5 @@ export * from "./menu";
 export * from "./notifications";
 export * from "./core-data";
 export * from "./core-data-sets";
+// จุดต่อของระบบงาน: สัญญาของระบบงานที่กลุ่มงานสร้างเอง (ไฟล์ของกลุ่มงาน)
+export * from "./app";

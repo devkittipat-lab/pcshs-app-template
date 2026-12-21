@@ -36,7 +36,9 @@ git clone https://github.com/devkittipat-lab/pcshs-app-template.git
 
 ไม่มี Git: เปิด https://github.com/devkittipat-lab/pcshs-app-template กดปุ่ม **Code** แล้วเลือก **Download ZIP** แตกไฟล์แล้วเปิดโฟลเดอร์ที่ได้ด้วย VS Code
 
-repo ต้นทางเปิดให้อ่านอย่างเดียว push กลับไม่ได้ กลุ่มงานที่อยากเก็บงานของตัวเองบน GitHub ให้สร้าง repo ของกลุ่มงานเอง แล้วเปลี่ยนปลายทางด้วย `git remote set-url origin <ที่อยู่ repo ของกลุ่มงาน>`
+ใช้ `git clone` ดีกว่าดาวน์โหลด ZIP หรือปุ่ม "Use this template" เพราะรับรุ่นใหม่ของเทมเพลตภายหลังได้ง่าย ([docs/template-update.md](docs/template-update.md))
+
+repo ต้นทางเปิดให้อ่านอย่างเดียว push กลับไม่ได้ กลุ่มงานที่อยากเก็บงานของตัวเองบน GitHub ให้สร้าง repo เปล่าของกลุ่มงานเอง แล้วรัน `git remote rename origin template` ตามด้วย `git remote add origin <ที่อยู่ repo ของกลุ่มงาน>` และ `git push -u origin main` (เก็บเทมเพลตไว้เป็น remote ชื่อ `template` เพื่อรับรุ่นใหม่ภายหลัง)
 
 ---
 

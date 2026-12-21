@@ -30,7 +30,15 @@ git clone https://github.com/devkittipat-lab/pcshs-app-template.git
 cd pcshs-app-template
 ```
 
-repo นี้เปิดให้อ่านอย่างเดียว กลุ่มงานที่จะเก็บงานของตัวเองบน GitHub ให้สร้าง repo ของกลุ่มงานแล้วเปลี่ยนปลายทางด้วย `git remote set-url origin <ที่อยู่ repo ของกลุ่มงาน>`
+repo นี้เปิดให้อ่านอย่างเดียว กลุ่มงานที่จะเก็บงานของตัวเองบน GitHub ให้สร้าง repo เปล่าของกลุ่มงาน แล้วเก็บเทมเพลตไว้เป็น remote ชื่อ `template` (ใช้รับรุ่นใหม่ภายหลัง)
+
+```bash
+git remote rename origin template
+git remote add origin <ที่อยู่ repo ของกลุ่มงาน>
+git push -u origin main
+```
+
+**ใช้ `git clone` ตามนี้ ดีกว่าปุ่ม "Use this template" บน GitHub** เพราะประวัติยังเชื่อมกับเทมเพลต อัปเดตตามรุ่นใหม่ได้ทันที (ใช้ปุ่มก็อัปเดตได้ แต่ต้องผูกประวัติเองหนึ่งครั้ง) รุ่นปัจจุบันดูที่ `.template-version` รายการเปลี่ยนแปลงอยู่ที่ [CHANGELOG.md](CHANGELOG.md) และวิธีอัปเดตอยู่ที่ [docs/template-update.md](docs/template-update.md)
 
 **ใช้ผู้ช่วย AI** (Claude Code): ย้ายไฟล์คู่มือ `sso-<ชื่อระบบ>.md` ที่ดาวน์โหลดจากเมนู "SSO และ API Access" ของ PCSHS Data Center มาไว้ในโฟลเดอร์นี้ แล้วพิมพ์ "อ่านไฟล์ @ขั้นตอนการติดตั้ง.md แล้วติดตั้งระบบครั้งแรกให้ ไฟล์ SSO คือ sso-<ชื่อระบบ>.md" (ใน Claude Code ใช้ `/setup` หรือ `/init` ก็ได้) ห้ามแนบหรือวางเนื้อหาไฟล์ลงในแชทเพราะมีรหัสลับ ผู้ช่วยจะทำขั้นตอนด้านล่างให้ ย้าย client id / secret / ที่อยู่ API ข้อมูลเข้า `.env` และลบ secret ออกจากไฟล์คู่มือ ทำเองด้วยมือได้ตามนี้ (ขั้นใส่ค่าใช้ `node tools/setup/core-env.mjs "<path ของไฟล์คู่มือ>"` แทนการคัดลอกเองได้)
 
@@ -332,15 +340,17 @@ async function addSchoolEvent(school_id: string, title: string, date: string) {
 
 | ลำดับ | ไฟล์ | ทำอะไร |
 |---|---|---|
-| 1 | `packages/shared/src/permissions.ts` | เพิ่ม `"leave"` ใน `RESOURCES` (และ `GRANTABLE_ACTIONS` หรือ `ROLE_ACCESS` ตามแบบที่เลือกในหัวข้อ 3) |
-| 2 | `packages/shared/src/leave.ts` (ลอก `examples.ts`) | zod schema ของข้อมูลเข้า และ type ที่ API ส่งออก export ต่อใน `index.ts` |
-| 3 | `packages/db/src/schema/<schema ของระบบงาน>/<ตัวย่อ>_<ชื่อ>.ts` (ลอกรูปแบบจาก `public/examples.ts`) | ตาราง มี `school_id` และ index แล้ว `pnpm db:push` ระบบงานใหม่เปิด schema ของตัวเองและตั้งชื่อตารางขึ้นต้นด้วยตัวย่อที่ลงทะเบียนใน `tools/check/table-names.json` (ห้ามเพิ่มใน `public` หรือ `auth`) **ถามเจ้าของโปรเจกต์เรื่อง schema และตัวย่อก่อน** ทำตาม skill `new-table` แล้วรัน `npm run check:tables` (ถ้า Data Center มีข้อมูลนั้นอยู่แล้ว เช่น การลาของบุคลากร ให้ดึงจาก API ข้อมูลแทน ไม่สร้างตาราง) |
-| 4 | `apps/api/src/modules/leave/` (ลอก `modules/examples`) | repository / service / routes ใช้ `requireAccess` และ `currentSchoolId` ทุกเส้นทาง แล้วผูก router ใน `apps/api/src/index.ts` |
-| 5 | `packages/shared/src/api.ts` และ `apps/api/src/lib/http-error.ts` | ถ้ามีรหัสข้อผิดพลาดใหม่ (เช่น `leave_not_found`) เพิ่มทั้ง 2 ที่ |
+| 1 | `packages/shared/src/app/resources.ts` | เพิ่ม `"leave"` ใน `APP_RESOURCES` (และ `APP_GRANTABLE_ACTIONS` กับ `APP_MENU_GRANT_MENUS` หรือ `APP_ROLE_ACCESS` ตามแบบที่เลือกในหัวข้อ 3) |
+| 2 | `packages/shared/src/app/leave.ts` (ลอก `examples.ts`) | zod schema ของข้อมูลเข้า และ type ที่ API ส่งออก export ต่อใน `app/index.ts` |
+| 3 | `tools/check/table-names.app.json` และ `packages/db/src/schema/<schema ของระบบงาน>/<ตัวย่อ>_<ชื่อ>.ts` (ลอกรูปแบบจาก `public/examples.ts`) | ลงทะเบียน schema และตัวย่อ สร้างตาราง มี `school_id` และ index export ใน `schema/app.ts` แล้ว `pnpm db:push` |
+| 4 | `apps/api/src/modules/leave/` (ลอก `modules/examples`) | repository / service / routes ใช้ `requireAccess` และ `currentSchoolId` ทุกเส้นทาง แล้วผูก router ใน `apps/api/src/app/routes.ts` |
+| 5 | `packages/shared/src/app/errors.ts` และ `apps/api/src/app/errors.ts` | ถ้ามีรหัสข้อผิดพลาดใหม่ (เช่น `leave_not_found`) เพิ่มทั้ง 2 ที่ |
 | 6 | `apps/web/src/lib/leave-client.ts` (ลอก `examples-client.ts`) | ฟังก์ชันเรียก API พร้อมตรวจรูปคำตอบ |
-| 7 | `apps/web/src/components/leave/` และ `apps/web/src/app/dashboard/leave/page.tsx` | หน้าจอ ลอกจาก `components/examples` |
-| 8 | `apps/web/src/components/dashboard/systems.ts` | เพิ่มระบบและเมนู (เป็นกลุ่มเมนูใหม่ใน sidebar) พร้อม `resource` / `access` |
-| 9 | `apps/web/src/components/dashboard/dashboard-shell.tsx` | เพิ่มชื่อหน้าใน `PAGE_TITLES` |
+| 7 | `apps/web/src/components/leave/` และ `apps/web/src/app/dashboard/leave/page.tsx` | หน้าจอ ลอกจาก `components/examples` ห่อ `RequireAccess` ทุกหน้า |
+| 8 | `apps/web/src/components/dashboard/app-systems.ts` | เพิ่มระบบ เมนู (พร้อม `resource` / `access`) และชื่อหน้า |
+| 9 | `tools/e2e/check.app.sh` และ `docs/app/leave.md` | รายการตรวจ endpoint และบันทึกของระบบงาน |
+
+ทุกไฟล์ในตารางเป็นไฟล์ใหม่ของกลุ่มงาน หรือ "จุดต่อของระบบงาน" ที่เทมเพลตไม่แก้ **อย่าแก้ไฟล์แกนของเทมเพลตเพื่อเพิ่มระบบงาน** ไม่งั้นการอัปเดตตามเทมเพลตรุ่นใหม่จะชน ([docs/template-update.md](docs/template-update.md) หัวข้อ 1)
 
 เสร็จแล้วรัน `pnpm typecheck` และ `bash tools/e2e/check.sh` แล้วเข้าสู่ระบบด้วยบัญชีจริงที่มีและไม่มีสิทธิ์เพื่อตรวจ
 

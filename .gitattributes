@@ -1,0 +1,10 @@
+# จุดต่อของระบบงาน (ไฟล์ของกลุ่มงาน): ตอนรวมเทมเพลตรุ่นใหม่ ถ้าแก้ชนกันให้คงของกลุ่มงานไว้
+# ต้องเปิดใช้ในเครื่องหนึ่งครั้ง: git config merge.ours.driver true   (docs/template-update.md หัวข้อ 2.2)
+packages/shared/src/app/** merge=ours
+apps/api/src/app/** merge=ours
+packages/db/src/schema/app.ts merge=ours
+tools/check/table-names.app.json merge=ours
+tools/e2e/check.app.sh merge=ours
+tools/e2e/shots.app.mjs merge=ours
+apps/web/src/components/dashboard/app-systems.ts merge=ours
+docs/app/** merge=ours

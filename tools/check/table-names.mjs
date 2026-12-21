@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// ตรวจชื่อตารางตามกติกาใน tools/check/table-names.json (ขั้นตอนอยู่ใน skill new-table)
+// ตรวจชื่อตารางตามกติกาใน tools/check/table-names.json (ของเทมเพลต: auth, public) รวมกับ tools/check/table-names.app.json
+// (จุดต่อของระบบงาน: schema ของกลุ่มงาน) ขั้นตอนอยู่ใน skill new-table
+//   - table-names.app.json นิยาม auth หรือ public ซ้ำ หรือเปลี่ยนเป็นไม่ frozen ไม่ได้ (ไฟล์ของเทมเพลตชนะเสมอ ถือว่าผิด)
 //   - existing: ตารางที่มีมาในเทมเพลต ใช้ชื่อเดิมต่อได้
 //   - schema แบบ frozen (auth, public): ไม่รับตารางใหม่
 //   - schema แบบ prefix: ตารางใหม่ต้องขึ้นต้นด้วยตัวย่อที่ลงทะเบียนไว้
@@ -13,9 +15,21 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SCHEMA_DIR = process.env.TABLE_NAMES_SCHEMA_DIR ? resolve(process.env.TABLE_NAMES_SCHEMA_DIR) : join(ROOT, "packages/db/src/schema");
 const DRIZZLE_CONFIG = join(ROOT, "packages/db/drizzle.config.ts");
-const config = JSON.parse(readFileSync(join(ROOT, "tools/check/table-names.json"), "utf8"));
+const APP_REGISTRY = join(ROOT, "tools/check/table-names.app.json");
+const core = JSON.parse(readFileSync(join(ROOT, "tools/check/table-names.json"), "utf8"));
+const app = existsSync(APP_REGISTRY) ? JSON.parse(readFileSync(APP_REGISTRY, "utf8")) : {};
 const problems = [];
 let total = 0;
+
+// รวมสองไฟล์: schema ของเทมเพลตชนะเสมอ ไฟล์ของกลุ่มงานเพิ่มได้เฉพาะ schema ใหม่
+const config = { ...core, schemas: { ...core.schemas }, existing: { ...core.existing } };
+for (const name of Object.keys({ ...app.schemas, ...app.existing })) {
+  if (name in core.schemas) {
+    problems.push(`tools/check/table-names.app.json: schema "${name}"\n    เป็นของเทมเพลต (table-names.json) นิยามซ้ำหรือยกเลิก frozen ในไฟล์ของกลุ่มงานไม่ได้ ให้ลบออก (ตารางของระบบงานให้เปิด schema ของตัวเอง)`);
+  }
+}
+for (const [name, rule] of Object.entries(app.schemas ?? {})) if (!(name in core.schemas)) config.schemas[name] = rule;
+for (const [name, tables] of Object.entries(app.existing ?? {})) if (!(name in core.schemas)) config.existing[name] = tables;
 
 /** ประกาศตารางสองแบบ: pgTable("ชื่อ" (ใน public) และ <ตัวแปร pgSchema>.table("ชื่อ" */
 const TABLE_DECL = /(?<![\w.])(pgTable|[A-Za-z_]\w*\.table)\(\s*"([^"]+)"/g;
@@ -33,6 +47,11 @@ function sourceFiles(dir) {
 
 const filter = existsSync(DRIZZLE_CONFIG) ? (readFileSync(DRIZZLE_CONFIG, "utf8").match(/schemaFilter:\s*\[([^\]]*)\]/)?.[1] ?? "") : null;
 const filtered = filter === null ? null : new Set([...filter.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+// drizzle.config.ts ที่อ่านรายการ schema จาก table-names.app.json เองถือว่ามี schema ที่ลงทะเบียนไว้ครบ (ไม่ต้องเขียนซ้ำใน schemaFilter)
+// ถ้าเอาส่วนอ่านไฟล์ออก schema ของกลุ่มงานต้องอยู่ใน schemaFilter เป็นตัวอักษรเหมือนเดิม
+if (filtered && existsSync(DRIZZLE_CONFIG) && readFileSync(DRIZZLE_CONFIG, "utf8").includes("table-names.app.json")) {
+  for (const name of Object.keys(app.schemas ?? {})) filtered.add(name);
+}
 
 for (const schema of readdirSync(SCHEMA_DIR)) {
   const dir = join(SCHEMA_DIR, schema);
@@ -40,7 +59,7 @@ for (const schema of readdirSync(SCHEMA_DIR)) {
   const rule = config.schemas[schema];
   const existing = new Set(config.existing?.[schema] ?? []);
   if (!rule) {
-    problems.push(`โฟลเดอร์ ${schema}/\n    schema "${schema}" ยังไม่ได้ลงทะเบียนใน tools/check/table-names.json (เพิ่ม rule และ prefixes ก่อน)`);
+    problems.push(`โฟลเดอร์ ${schema}/\n    schema "${schema}" ยังไม่ได้ลงทะเบียนใน tools/check/table-names.app.json (เพิ่ม rule และ prefixes ก่อน)`);
   } else if (filtered && !filtered.has(schema)) {
     problems.push(`โฟลเดอร์ ${schema}/\n    ยังไม่ได้เพิ่ม "${schema}" ใน schemaFilter ของ packages/db/drizzle.config.ts (db:push / db:generate จะข้ามตารางนี้)`);
   }
