@@ -26,7 +26,7 @@ description: ขั้นตอนเพิ่มเมนู หน้า ห�
 
 **3. เว็บ** (ใช้ชุด UI กลางตาม skill `ui-dev`)
 - [ ] `apps/web/src/lib/<ชื่อ>-client.ts` ลอก `examples-client.ts` (ตรวจรูปคำตอบก่อนใช้)
-- [ ] หน้า `apps/web/src/app/dashboard/<path>/page.tsx` มี `metadata` และห่อ `<RequireAccess resource="…">` (`components/dashboard/require-access.tsx`) · ระดับโรงเรียน/กลุ่มใช้ component เดียวรับ `scope` แบบ `ExamplesPage`
+- [ ] หน้า `apps/web/src/app/dashboard/<path>/page.tsx` มี `metadata` และห่อ `<RequireAccess resource="…">` ทุกหน้า รวมหน้าระดับทั่วไป (แบบอย่าง: `app/dashboard/examples/page.tsx`) (`components/dashboard/require-access.tsx`) · ระดับโรงเรียน/กลุ่มใช้ component เดียวรับ `scope` แบบ `ExamplesPage`
 - [ ] `components/dashboard/systems.ts`: เพิ่ม key ใน `SystemKey` และรายการใน `SYSTEMS` (`section` ตามขอบเขตข้อมูล: `user` / `school`+`school_manager` / `group`+`group_manager` / `dev`+`system_admin`) ทุก `nav` ที่มี `href` ต้องมี `access` แต่ละระดับแยกเป็นรายการ (ดู `example`, `example_school`, `example_group`)
 - [ ] `dashboard-shell.tsx` → `PAGE_TITLES` ใส่ชื่อหน้า ไม่งั้น breadcrumb ขึ้น "หน้าแรก"
 - [ ] ปุ่มแก้/ลบซ่อนด้วย `useAccess().can(resource, action)` หน้าที่เปลี่ยนสิทธิ์เองเรียก `useAccess().refresh()`
